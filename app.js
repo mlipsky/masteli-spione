@@ -1,0 +1,274 @@
+import { WORDS } from "./words.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+/* ---------- kleine Helfer ---------- */
+const $ = (id) => document.getElementById(id);
+const other = (t) => (t === "red" ? "green" : "red");
+const TEAM = { red: "Glühwein", green: "Tanne" };
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+let myId = store.get("msl-id", null);
+if (!myId) { myId = Math.random().toString(36).slice(2, 10); store.set("msl-id", myId); }
+
+/* ---------- Spiellogik (reine Funktionen auf dem Zustand) ---------- */
+function createGame(custom = [], onlyCustom = false) {
+  const base = onlyCustom ? [] : WORDS;
+  const pool = [...new Set([...custom, ...base].map((w) => w.trim()).filter(Boolean))];
+  // Eigene Wörter bevorzugen: bis zu 8 davon garantiert im Raster
+  const own = shuffle([...new Set(custom)]).slice(0, onlyCustom ? 25 : 8);
+  const rest = shuffle(pool.filter((w) => !own.includes(w)));
+  const words = shuffle([...own, ...rest].slice(0, 25));
+  const start = Math.random() < 0.5 ? "red" : "green";
+  const key = shuffle([
+    ...Array(9).fill(start), ...Array(8).fill(other(start)), ...Array(7).fill("neutral"), "coal"
+  ]);
+  return {
+    id: Date.now(), words, key, revealed: Array(25).fill(false), start, turn: start,
+    clue: null, guessesLeft: 0, winner: null,
+    log: [{ team: start, text: `Neues Spiel – Team ${TEAM[start]} beginnt.` }]
+  };
+}
+const left = (s, team) => s.key.filter((k, i) => k === team && !s.revealed[i]).length;
+const norm = (s) => s && ({ ...s, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null });
+
+function applyClue(s, team, word, num, name) {
+  s = norm(s);
+  if (!s || s.winner || s.turn !== team || s.clue) return s;
+  s.clue = { word, num, team };
+  s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
+  s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
+  return s;
+}
+function applyReveal(s, i, team, name) {
+  s = norm(s);
+  if (!s || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
+  const k = s.key[i], w = s.words[i];
+  s.revealed = s.revealed.slice(); s.revealed[i] = true;
+  const switchTurn = () => { s.turn = other(team); s.clue = null; s.guessesLeft = 0; };
+  if (k === "coal") {
+    s.winner = other(team);
+    s.log = [...s.log, { team, text: `${name} deckt „${w}“ auf – Kohle! Team ${TEAM[other(team)]} gewinnt.` }];
+  } else if (k === team) {
+    s.log = [...s.log, { team, text: `${name}: „${w}“ – Treffer!` }];
+    if (left(s, team) === 0) s.winner = team;
+    else if (--s.guessesLeft <= 0) switchTurn();
+  } else {
+    const what = k === "neutral" ? "Schneemann" : `Karte von Team ${TEAM[k]}`;
+    s.log = [...s.log, { team, text: `${name}: „${w}“ – ${what}.` }];
+    if (k !== "neutral" && left(s, k) === 0) s.winner = k; else switchTurn();
+  }
+  if (s.winner && !s.log.at(-1).text.includes("gewinnt")) s.log = [...s.log, { team: s.winner, text: `Team ${TEAM[s.winner]} gewinnt!` }];
+  return s;
+}
+function applyEndTurn(s, team, name) {
+  s = norm(s);
+  if (!s || s.winner || s.turn !== team || !s.clue) return s;
+  s.log = [...s.log, { team, text: `${name} beendet den Zug.` }];
+  s.turn = other(team); s.clue = null; s.guessesLeft = 0;
+  return s;
+}
+
+/* ---------- Speicher: Firebase (online) oder lokal (ein Gerät) ---------- */
+const online = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
+let backend = null;
+
+async function makeBackend() {
+  if (!online) {
+    let state = null, cb = null;
+    return {
+      subscribe(room, fn) { cb = fn; try { state = JSON.parse(store.get("msl-local-" + room, "null")); } catch {} fn(state); return () => {}; },
+      async transact(room, fn) { state = fn(state); store.set("msl-local-" + room, JSON.stringify(state)); cb && cb(state); },
+      async setPlayer() {}
+    };
+  }
+  const v = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`);
+  const { getDatabase, ref, onValue, runTransaction, set, onDisconnect } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-database.js`);
+  const db = getDatabase(initializeApp(firebaseConfig));
+  return {
+    subscribe(room, fn) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val())); },
+    async transact(room, fn) {
+      await runTransaction(ref(db, `rooms/${room}`), (cur) => {
+        if (cur === null && !fn.creates) return cur; // erst echten Stand abwarten
+        const next = fn(cur);
+        if (cur && next && cur.players) next.players = cur.players;
+        return next;
+      });
+    },
+    async setPlayer(room, id, data) {
+      const r = ref(db, `rooms/${room}/players/${id}`);
+      await set(r, data); onDisconnect(r).update({ online: false });
+    }
+  };
+}
+
+/* ---------- UI-Zustand ---------- */
+let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0;
+
+$("modeNote").textContent = online
+  ? "Online-Modus: Alle im selben Raum sehen dasselbe Spielfeld."
+  : "Einzelgerät-Modus: alle spielen an einem Bildschirm (z. B. per Bildschirmfreigabe im Videocall). Für Online-Spiel Firebase eintragen.";
+$("nameInput").value = store.get("msl-name", "");
+$("roomInput").value = store.get("msl-room", "weihnachten");
+me.team = store.get("msl-team", "red"); me.role = store.get("msl-role", "agent");
+
+$("joinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  me.name = $("nameInput").value.trim().slice(0, 20);
+  room = $("roomInput").value.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24) || "weihnachten";
+  store.set("msl-name", me.name); store.set("msl-room", room);
+  try { backend = backend || (await makeBackend()); }
+  catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
+  $("lobby").hidden = true; $("game").hidden = false; $("roomLabel").textContent = "Raum " + room;
+  savePlayer();
+  backend.subscribe(room, (s) => {
+    if (!s || !s.words) { // Raum ist neu (evtl. nur Spielerliste vorhanden): erstes Spiel anlegen
+      const create = (c) => (c && c.words ? c : { ...createGame(), players: (c && c.players) || {} });
+      create.creates = true; backend.transact(room, create); return;
+    }
+    const prevId = state && state.id;
+    state = norm(s);
+    if (state.id !== prevId) { selected = -1; lastLog = state.log.length; }
+    if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
+    render();
+  });
+});
+
+function savePlayer() {
+  store.set("msl-team", me.team); store.set("msl-role", me.role);
+  backend && backend.setPlayer(room, myId, { name: me.name, team: me.team, role: me.role, online: true });
+  render();
+}
+function act(fn) { if (backend && room) backend.transact(room, fn); }
+// Im Einzelgerät-Modus spielt man immer für das Team am Zug.
+const myTeam = () => (online ? me.team : state ? state.turn : me.team);
+
+/* ---------- Darstellung ---------- */
+const ICONS = {
+  red: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 4h11l-1 13a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#fff"/><path d="M17 7h2a2 2 0 0 1 0 4h-2" stroke="#fff" stroke-width="2" fill="none"/></svg>',
+  green: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2l6 9h-3l4 7H5l4-7H6z" fill="#fff"/><rect x="11" y="18" width="2" height="4" fill="#fff"/></svg>',
+  neutral: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="16" r="6" fill="#fff" stroke="#8a9590"/><circle cx="12" cy="7" r="4" fill="#fff" stroke="#8a9590"/></svg>',
+  coal: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 15l3-7 6-2 6 4 1 7-7 3-7-2z" fill="#555"/></svg>'
+};
+
+function render() {
+  if (!state) return;
+  const s = state, chief = me.role === "chief", team = myTeam();
+  document.body.classList.toggle("chief", chief);
+  $("board").classList.toggle("chief", chief);
+  $("redLeft").textContent = left(s, "red");
+  $("greenLeft").textContent = left(s, "green");
+
+  // Status
+  const st = $("status");
+  st.className = "status " + (s.winner ? "win" : s.turn);
+  if (s.winner) {
+    $("turnText").textContent = `Team ${TEAM[s.winner]} gewinnt! Frohe Weihnachten!`;
+    $("clueText").textContent = "Unten „Neues Spiel starten“ für die nächste Runde.";
+  } else {
+    $("turnText").textContent = `Team ${TEAM[s.turn]} ist am Zug`;
+    const c = $("clueText"); c.textContent = "";
+    if (s.clue) {
+      c.append("Hinweis: ");
+      const b = document.createElement("b"); b.textContent = `${s.clue.word} ${s.clue.num === 99 ? "∞" : s.clue.num}`; c.append(b);
+      if (s.guessesLeft < 50) c.append(` · noch ${s.guessesLeft} Versuch${s.guessesLeft === 1 ? "" : "e"}`);
+    } else c.textContent = `Warten auf den Hinweis vom Chef des Teams ${TEAM[s.turn]} …`;
+  }
+
+  // Brett
+  const canGuess = !s.winner && !chief && s.clue && s.turn === team;
+  $("board").innerHTML = "";
+  s.words.forEach((w, i) => {
+    const b = document.createElement("button");
+    const open = s.revealed[i];
+    b.type = "button"; b.className = "card";
+    if (open || chief) b.classList.add("k-" + s.key[i]);
+    if (open) { b.classList.add("revealed"); b.insertAdjacentHTML("beforeend", ICONS[s.key[i]]); }
+    if (i === selected && !open) b.classList.add("selected");
+    const t = document.createElement("span"); t.textContent = w; b.prepend(t);
+    b.setAttribute("aria-label", w + (open ? " (aufgedeckt)" : ""));
+    b.addEventListener("click", () => {
+      if (open) return;
+      if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
+      if (selected !== i) { selected = i; render(); toast("Nochmal tippen zum Aufdecken"); return; }
+      selected = -1;
+      act((cur) => applyReveal(cur, i, team, me.name));
+    });
+    $("board").append(b);
+  });
+
+  // Aktionen
+  $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
+  $("endTurnBtn").hidden = !canGuess;
+
+  // Rolle
+  document.querySelectorAll("#teamSeg button").forEach((b) => b.classList.toggle("on", b.dataset.team === me.team));
+  document.querySelectorAll("#roleSeg button").forEach((b) => b.classList.toggle("on", b.dataset.role === me.role));
+  $("teamSeg").hidden = !online;
+
+  // Spieler
+  const ul = $("players"); ul.innerHTML = "";
+  Object.values(s.players || {}).filter((p) => p.online !== false).forEach((p) => {
+    const li = document.createElement("li");
+    const d = document.createElement("span"); d.className = "dot " + (p.team || "none");
+    const n = document.createElement("span"); n.textContent = p.name || "?";
+    li.append(d, n);
+    if (p.role === "chief") { const e = document.createElement("em"); e.textContent = "Chef"; li.append(e); }
+    ul.append(li);
+  });
+
+  // Verlauf (neueste oben)
+  const log = $("log"); log.innerHTML = "";
+  s.log.slice().reverse().slice(0, 40).forEach((l) => {
+    const li = document.createElement("li"); li.className = "t-" + l.team; li.textContent = l.text; log.append(li);
+  });
+}
+
+/* ---------- Eingaben ---------- */
+$("clueForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const word = $("clueWord").value.trim().split(/\s+/)[0].slice(0, 30);
+  const num = Number($("clueNum").value);
+  if (!word) return;
+  if (state && state.words.some((w, i) => !state.revealed[i] && w.toLowerCase() === word.toLowerCase())) { toast("Das Wort liegt auf dem Brett – nicht erlaubt!"); return; }
+  $("clueWord").value = "";
+  act((cur) => applyClue(cur, myTeam(), word, num, me.name));
+});
+$("endTurnBtn").addEventListener("click", () => act((cur) => applyEndTurn(cur, myTeam(), me.name)));
+
+$("teamSeg").addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) { me.team = t.dataset.team; savePlayer(); } });
+$("roleSeg").addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du alle Farben. Wechseln?"))) return;
+  me.role = t.dataset.role; selected = -1; savePlayer();
+});
+
+$("customWords").value = store.get("msl-custom", "");
+$("newGameBtn").addEventListener("click", async () => {
+  const raw = $("customWords").value; store.set("msl-custom", raw);
+  const custom = raw.split(/[,;\n]/).map((w) => w.trim()).filter(Boolean).slice(0, 200);
+  const only = $("onlyCustom").checked;
+  if (only && new Set(custom).size < 25) { toast(`Für „nur eigene Wörter“ braucht ihr mindestens 25 (gerade ${new Set(custom).size}).`); return; }
+  if (state && !state.winner && state.revealed.some(Boolean) && !(await confirmBox("Laufendes Spiel abbrechen und neu mischen?"))) return;
+  const create = () => createGame(custom, only); create.creates = true;
+  act(create);
+});
+$("leaveBtn").addEventListener("click", () => location.reload());
+$("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
+
+/* ---------- Dialog & Hinweis ---------- */
+function confirmBox(text) {
+  return new Promise((res) => {
+    const d = $("confirmDlg"); $("confirmText").textContent = text; d.showModal();
+    const done = (v) => { d.close(); $("confirmYes").onclick = $("confirmNo").onclick = null; res(v); };
+    $("confirmYes").onclick = () => done(true); $("confirmNo").onclick = () => done(false);
+  });
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}

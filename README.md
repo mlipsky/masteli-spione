@@ -1,0 +1,17 @@
+# MaSteLi – Die Weihnachtsspione
+
+Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams (Glühwein & Tanne), 25 Wörter, ein Hinweis pro Zug. Läuft im Browser auf Handy, Tablet und Laptop.
+
+## Spielen
+Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → Team und Rolle wählen. Alle im selben Raum sehen dasselbe Brett.
+
+## Einrichten (einmalig)
+1. **GitHub Pages:** Repo → Settings → Pages → Source: *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.
+2. **Firebase (für Online-Spiel):** Auf console.firebase.google.com ein Projekt anlegen → *Realtime Database* erstellen (europe-west1) → Regeln aus `database.rules.json` einfügen → Web-App hinzufügen und die Werte in `firebase-config.js` eintragen.
+
+Ohne Firebase läuft das Spiel im Einzelgerät-Modus (alle an einem Bildschirm, z. B. per Bildschirmfreigabe).
+
+## Anpassen
+- Wörter: `words.js`
+- Farben & Look: `style.css`
+- Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.

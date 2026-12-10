@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaSteLi – Die Weihnachtsspione</title>
+  <meta name="description" content="Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams, ein Raster aus 25 Wörtern, ein Hinweis pro Runde.">
+  <meta name="theme-color" content="#0f2a22">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <!-- Startbildschirm -->
+  <main id="lobby" class="lobby">
+    <div class="lobby-card">
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="#17805a"/>
+        <path d="M60 18 L88 62 H74 L94 92 H26 L46 62 H32 Z" fill="#f4f7f6"/>
+        <rect x="54" y="92" width="12" height="12" rx="2" fill="#f4f7f6"/>
+        <circle cx="60" cy="18" r="7" fill="#e8b23a"/>
+        <circle cx="52" cy="58" r="4" fill="#c62839"/><circle cx="70" cy="76" r="4" fill="#c62839"/><circle cx="48" cy="82" r="4" fill="#c62839"/>
+      </svg>
+      <h1>MaSteLi<span>Die Weihnachtsspione</span></h1>
+      <p class="lead">Maslo · Steffens · Lipsky – zwei Teams, 25 Wörter, ein Hinweis pro Zug.</p>
+      <form id="joinForm" class="form">
+        <label>Dein Name
+          <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga">
+        </label>
+        <label>Raum
+          <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
+        </label>
+        <button class="btn primary" type="submit">Mitspielen</button>
+      </form>
+      <p id="modeNote" class="note"></p>
+    </div>
+  </main>
+
+  <!-- Spiel -->
+  <div id="game" class="game" hidden>
+    <header class="top">
+      <div class="brand">MaSteLi <small id="roomLabel"></small></div>
+      <div class="score">
+        <span class="pill red"><b id="redLeft">9</b> Glühwein</span>
+        <span class="pill green"><b id="greenLeft">8</b> Tanne</span>
+      </div>
+      <button class="btn ghost" id="helpBtn" type="button">Regeln</button>
+    </header>
+
+    <section class="status" id="status" aria-live="polite">
+      <div id="turnText" class="turn"></div>
+      <div id="clueText" class="clue"></div>
+    </section>
+
+    <section class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Spielfeld"></div>
+    </section>
+
+    <section class="actions">
+      <form id="clueForm" class="clue-form" hidden>
+        <input id="clueWord" maxlength="30" placeholder="Hinweis (ein Wort)" required autocomplete="off">
+        <select id="clueNum" aria-label="Anzahl">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
+          <option value="0">0</option><option value="99">∞</option>
+        </select>
+        <button class="btn primary" type="submit">Hinweis geben</button>
+      </form>
+      <button class="btn" id="endTurnBtn" type="button" hidden>Zug beenden</button>
+    </section>
+
+    <section class="panels">
+      <div class="panel">
+        <h2>Deine Rolle</h2>
+        <div class="seg" id="teamSeg">
+          <button type="button" data-team="red">Team Glühwein</button>
+          <button type="button" data-team="green">Team Tanne</button>
+        </div>
+        <div class="seg" id="roleSeg">
+          <button type="button" data-role="agent">Spion (rät)</button>
+          <button type="button" data-role="chief">Chef (gibt Hinweise)</button>
+        </div>
+        <ul id="players" class="players"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Verlauf</h2>
+        <ul id="log" class="log"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Neue Runde</h2>
+        <label class="small">Eigene Familienwörter (mit Komma getrennt)
+          <textarea id="customWords" rows="3" placeholder="Opas Garage, Sauna, Tante Gabi …"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="onlyCustom"> Nur eigene Wörter (mind. 25)</label>
+        <button class="btn primary" id="newGameBtn" type="button">Neues Spiel starten</button>
+        <button class="btn ghost" id="leaveBtn" type="button">Raum verlassen</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Dialoge -->
+  <dialog id="helpDlg">
+    <h2>So geht's</h2>
+    <ol>
+      <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat einen <b>Chef</b>, der die Farben aller Karten sieht.</li>
+      <li>Der Chef des Teams am Zug gibt <b>ein Wort und eine Zahl</b>, z. B. „Winter 2“.</li>
+      <li>Die Spione tippen eine Karte an und tippen zum Aufdecken noch einmal. Richtig: weiterraten (bis Zahl + 1). Falsch: der Zug endet.</li>
+      <li><b>Schneemann</b> = neutral, Zug endet. <b>Kohle</b> = sofort verloren!</li>
+      <li>Wer zuerst alle eigenen Karten findet, gewinnt.</li>
+    </ol>
+    <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
+  </dialog>
+
+  <dialog id="confirmDlg">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn ghost" id="confirmNo" type="button">Abbrechen</button>
+      <button class="btn primary" id="confirmYes" type="button">Ja</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

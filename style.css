@@ -1,0 +1,124 @@
+/* MaSteLi – Die Weihnachtsspione
+   Tannengrün als Grund, Karten wie verschneite Spielkarten,
+   Teams: Glühwein (Cranberry-Rot) und Tanne (Grün), Gold als Akzent. */
+:root {
+  --bg: #0f2a22; --bg2: #143729; --ink: #f4f7f6; --muted: #a9c3b8;
+  --card: #fbfdfc; --card-ink: #13221c; --line: rgba(255,255,255,.12);
+  --red: #c62839; --red-soft: #f6d5d9; --green: #17805a; --green-soft: #cfeee0;
+  --neutral: #d9dfdd; --coal: #1c1c1c; --gold: #e8b23a;
+  --r: 14px;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; background: radial-gradient(1200px 600px at 50% -10%, #1d4a39, var(--bg)) fixed;
+  color: var(--ink); font: 16px/1.5 "Nunito", system-ui, sans-serif; overflow-x: clip;
+}
+h1, h2, .brand, .card, .turn, .btn { font-family: "Fredoka", "Nunito", sans-serif; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Schnee */
+.snow { position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(2px 2px at 20px 30px, #fff8, transparent), radial-gradient(2px 2px at 120px 80px, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 200px 150px, #fff7, transparent), radial-gradient(2px 2px at 300px 40px, #fff5, transparent);
+  background-size: 340px 200px; animation: snow 18s linear infinite; opacity: .6; }
+@keyframes snow { to { background-position: 0 600px; } }
+
+/* Buttons & Eingaben */
+.btn { appearance: none; border: 0; border-radius: 999px; padding: 12px 20px; min-height: 44px; font-size: 16px; font-weight: 600;
+  background: var(--bg2); color: var(--ink); border: 1px solid var(--line); cursor: pointer; }
+.btn.primary { background: var(--gold); color: #2a1d00; border-color: transparent; }
+.btn.ghost { background: transparent; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+input, select, textarea { font: inherit; font-size: 16px; color: var(--card-ink); background: var(--card); border: 0; border-radius: 10px; padding: 11px 12px; width: 100%; }
+label { display: grid; gap: 6px; font-weight: 600; }
+.small { font-size: 14px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 10px 0; }
+.check input { width: 20px; height: 20px; }
+
+/* Lobby */
+.lobby { position: relative; z-index: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.lobby-card { width: min(420px, 100%); text-align: center; }
+.logo { width: 110px; height: 110px; filter: drop-shadow(0 10px 24px #0008); }
+h1 { font-size: clamp(40px, 9vw, 56px); line-height: 1.05; margin: 12px 0 4px; }
+h1 span { display: block; font-size: 20px; font-weight: 500; color: var(--gold); margin-top: 6px; }
+.lead { color: var(--muted); margin: 8px 0 24px; }
+.form { display: grid; gap: 14px; text-align: left; }
+.note { color: var(--muted); font-size: 14px; margin-top: 16px; }
+
+/* Spiel */
+.game { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 12px max(3vw, 12px) 40px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-size: 24px; font-weight: 700; margin-right: auto; }
+.brand small { font-family: "Nunito"; font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.score { display: flex; gap: 8px; }
+.pill { border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.pill b { font-size: 18px; margin-right: 4px; }
+.pill.red { background: var(--red); } .pill.green { background: var(--green); }
+
+.status { margin: 14px 0; padding: 14px 18px; border-radius: var(--r); background: var(--bg2); border: 1px solid var(--line); border-left: 8px solid var(--muted); }
+.status.red { border-left-color: var(--red); } .status.green { border-left-color: var(--green); }
+.status.win { border-left-color: var(--gold); background: #2b2a12; }
+.turn { font-size: 20px; font-weight: 600; }
+.clue { color: var(--muted); margin-top: 2px; }
+.clue b { color: var(--ink); font-size: 22px; font-family: "Fredoka"; letter-spacing: .02em; }
+
+/* Brett */
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 12px); }
+.card { position: relative; aspect-ratio: 3 / 2; border: 0; border-radius: 10px; background: var(--card); color: var(--card-ink);
+  font-weight: 600; font-size: clamp(11px, 2.1vw, 20px); padding: 4px; cursor: pointer; overflow: hidden;
+  box-shadow: 0 3px 0 #b9c7c1, 0 6px 14px #0005; display: grid; place-items: center; text-align: center; hyphens: auto; overflow-wrap: anywhere;
+  transition: transform .35s ease, background-color .35s ease; }
+.card:hover:not(.revealed) { transform: translateY(-2px); }
+.card.selected { outline: 4px solid var(--gold); outline-offset: -4px; }
+.card .ico { position: absolute; right: 6px; bottom: 4px; width: 22%; max-width: 30px; opacity: .9; }
+/* Chef-Ansicht: Farben als Rahmen/Tönung sichtbar */
+.chief .card.k-red:not(.revealed) { background: var(--red-soft); box-shadow: inset 0 0 0 4px var(--red), 0 6px 14px #0005; }
+.chief .card.k-green:not(.revealed) { background: var(--green-soft); box-shadow: inset 0 0 0 4px var(--green), 0 6px 14px #0005; }
+.chief .card.k-coal:not(.revealed) { background: #4a4a4a; color: #fff; box-shadow: inset 0 0 0 4px #000, 0 6px 14px #0005; }
+/* Aufgedeckt */
+.card.revealed { animation: flip .45s ease; cursor: default; box-shadow: 0 2px 0 #0003; }
+.card.revealed.k-red { background: var(--red); color: #fff; }
+.card.revealed.k-green { background: var(--green); color: #fff; }
+.card.revealed.k-neutral { background: var(--neutral); color: #55615c; }
+.card.revealed.k-coal { background: var(--coal); color: #fff; }
+.chief .card.revealed { opacity: .45; }
+@keyframes flip { 0% { transform: rotateY(0); } 50% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; justify-content: center; }
+.clue-form { display: flex; gap: 8px; flex-wrap: wrap; width: min(560px, 100%); }
+.clue-form input { flex: 1 1 200px; } .clue-form select { width: 80px; flex: none; }
+
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
+.panel { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.panel h2 { font-size: 18px; margin: 0 0 12px; }
+.panel .btn { width: 100%; margin-top: 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.seg button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 14px "Nunito"; cursor: pointer; }
+.seg button.on { background: var(--ink); color: var(--card-ink); }
+#teamSeg button.on[data-team="red"] { background: var(--red); color: #fff; }
+#teamSeg button.on[data-team="green"] { background: var(--green); color: #fff; }
+.players { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 15px; }
+.players li { display: flex; gap: 8px; align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot.red { background: var(--red); } .dot.green { background: var(--green); } .dot.none { background: var(--muted); }
+.players em { color: var(--gold); font-style: normal; font-size: 13px; }
+.log { margin: 0; padding-left: 20px; max-height: 260px; overflow: auto; font-size: 15px; color: var(--muted); }
+.log li { margin-bottom: 4px; } .log .t-red, .t-red { color: #ff7d8b; } .log .t-green, .t-green { color: #5fd4a2; }
+
+dialog { border: 0; border-radius: 18px; padding: 22px; max-width: min(480px, 92vw); background: var(--card); color: var(--card-ink); }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin-top: 0; } dialog .t-red { color: var(--red); } dialog .t-green { color: var(--green); }
+dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
+dialog .btn.ghost { color: var(--card-ink); border-color: #0002; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 140%); background: var(--ink); color: var(--card-ink);
+  padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 10; transition: transform .25s ease; max-width: 90vw; }
+.toast.show { transform: translate(-50%, 0); }
+
+@media (max-width: 600px) {
+  .card { border-radius: 7px; padding: 2px; }
+  .card .ico { display: none; }
+  .brand { font-size: 20px; }
+}
