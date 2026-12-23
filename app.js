@@ -307,7 +307,7 @@ async function takeSeat(team, role) {
   } catch (err) { dbError(err); }
   clearTimeout(slow);
 }
-function act(fn) { if (backend && room) backend.transact(room, fn).then(() => rooms && rooms.touch(room)).catch(dbError); }
+function act(fn, local) { if (backend && room) backend.transact(room, fn, local).then(() => rooms && rooms.touch(room)).catch(dbError); }
 function actNew(fn) { fn.creates = true; backend.transact(room, fn, false).catch(dbError); }
 // Im Einzelgerät-Modus spielt man immer für das Team am Zug.
 const myTeam = () => (online ? state && state.players[myId] && state.players[myId].team : state && state.turn);
@@ -348,8 +348,11 @@ function render() {
   if (online && waiting(state)) { show("wait"); renderWait(); return; }
   show("game");
   const s = state, chief = isChief(), team = myTeam();
-  document.body.classList.toggle("chief", chief);
-  $("board").classList.toggle("chief", chief);
+  // Rundenende: alle sehen die restlichen Karten wie sonst nur der Chef. Reine Anzeige, s.revealed bleibt unverändert.
+  const over = Boolean(s.winner), seeAll = chief || over;
+  document.body.classList.toggle("chief", seeAll);
+  $("board").classList.toggle("chief", seeAll);
+  $("board").classList.toggle("over", over);
   $("redLeft").textContent = left(s, "red");
   $("greenLeft").textContent = left(s, "green");
 
@@ -359,6 +362,7 @@ function render() {
   if (s.winner) {
     $("turnText").textContent = `Team ${TEAM[s.winner]} gewinnt! Frohe Weihnachten!`;
     $("clueText").textContent = online ? "Unten geht es weiter: neues Spiel oder zurück in den Warteraum." : "Unten „Neues Spiel starten“ für die nächste Runde.";
+    $("clueText").append(make("div", "legend", "✓ = im Spiel aufgedeckt"));
   } else {
     $("turnText").textContent = `Team ${TEAM[s.turn]} ist am Zug`;
     const c = $("clueText"); c.textContent = "";
@@ -383,21 +387,23 @@ function render() {
     const b = document.createElement("button");
     const open = s.revealed[i];
     b.type = "button"; b.className = "card";
-    if (open || chief) b.classList.add("k-" + s.key[i]);
+    if (open || seeAll) b.classList.add("k-" + s.key[i]);
     if (open) { b.classList.add("revealed"); if (fresh(i)) b.classList.add("fresh"); }
-    if (open || chief) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
-    if (i === selected && !open) b.classList.add("selected");
+    if (open || seeAll) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
+    if (i === selected && !open && !over) b.classList.add("selected");
     const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
     b.classList.toggle("two", /\s/.test(t.textContent));
     b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map(widthOf)));
     const kind = TEAM[s.key[i]] || (s.key[i] === "coal" ? "Kohle" : "Schneemann");
-    b.setAttribute("aria-label", w + (open || chief ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : ""));
+    b.setAttribute("aria-label", w + (open || seeAll ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : over ? " (erst am Ende aufgedeckt)" : ""));
     b.addEventListener("click", () => {
-      if (open) return;
+      if (open || over) return;
       if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
       if (selected !== i) { selected = i; render(); toast("Nochmal tippen zum Aufdecken"); return; }
       selected = -1;
-      act((cur) => applyReveal(cur, i, team, me.name));
+      // Endet damit die Runde, erst die Datenbank abwarten: sonst lägen bei einem verworfenen Zug kurz alle Karten offen.
+      const reveal = (cur) => applyReveal(cur, i, team, me.name);
+      act(reveal, !reveal(state).winner);
     });
     $("board").append(b);
   });
