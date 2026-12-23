@@ -232,13 +232,15 @@ function applySwap(s, id) {
 }
 
 // Betreten, neu laden und Rückkehr nach einem Abriss. Team und Chef-Platz bleiben dabei erhalten.
-// Die zweite Person am Gerät kommt immer mit zurück.
+// Die zweite Person am Gerät kommt immer mit zurück. second = false: Man hat sich ausdrücklich allein angemeldet.
 function applyJoin(s, id, name, first, second = null) {
   if (!s || !s.words) s = { ...createGame(), phase: "lobby", players: s && s.players };
   let players = { ...s.players };
   const alone = !Object.entries(players).some(([k, p]) => k !== id && p.with !== id && here(p));
   const old = pairOf(s, id), stale = Date.now() - s.id > STALE;
-  if (!second && old && !(first && alone && stale)) second = { id: old, name: players[old].name };
+  if (second === false && old) { s = applyLeave(s, old); players = { ...s.players }; }
+  else if (!second && old && !(first && alone && stale)) second = { id: old, name: players[old].name };
+  if (second && !old && !mayAdd(s, id)) second = null; // Chef mitten im Spiel, siehe mayAdd
   if (first && alone && (!s.phase || stale || (!waiting(s) && s.winner))) {
     s = { ...s, phase: "lobby", chiefs: null, pick: null, timer: null }; players = {};
   }
@@ -367,6 +369,27 @@ function loadSecond() {
   try { const v = JSON.parse(sessionStorage.getItem("msl-second")); second = v && v.room === room ? { id: v.id, name: v.name } : null; } catch { second = null; }
 }
 
+/* Startseite: beide Namen gleich beim Anmelden. Die Wahl merkt sich das Gerät für das nächste Mal. */
+// Gleicher Name am selben Gerät = gleiche Person, so behält sie ihre Punkte.
+const secondOf = (name) => ({ id: `${myId}_${reactKey(name.toLowerCase()).slice(1)}`, name });
+const SAME_NAME = "Bitte zwei verschiedene Namen nehmen, sonst verwechselt man euch.";
+function rememberTwo(on, name) { store.set("msl-two", on ? "1" : ""); if (name) store.set("msl-name2", name); }
+let twoOn = online && store.get("msl-two", "") === "1";
+function renderTwo() {
+  const on = twoOn;
+  document.querySelectorAll("#twoSeg button").forEach((b) => {
+    const mine = (b.dataset.two === "1") === on;
+    b.classList.toggle("on", mine); b.setAttribute("aria-pressed", mine);
+  });
+  $("name2Label").hidden = !on; $("name2Input").disabled = !on;
+  $("nameLabel").textContent = on ? "Erste Person" : "Dein Name";
+  $("joinBtn").textContent = on ? "Zu zweit mitspielen" : "Mitspielen";
+}
+$("twoSeg").hidden = !online;
+$("name2Input").value = store.get("msl-name2", "");
+$("twoSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { twoOn = b.dataset.two === "1"; renderTwo(); } });
+renderTwo();
+
 const roomName = (text) => text.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24);
 
 /* ---------- Einladen: Link führt direkt in den Raum, der Name wird trotzdem gefragt ---------- */
@@ -399,11 +422,16 @@ async function enter(back = false) {
   me.name = $("nameInput").value.trim().slice(0, 20);
   if (!me.name) return;
   const name = roomName($("roomInput").value) || "weihnachten";
+  const pair = !back && twoOn, name2 = $("name2Input").value.trim().slice(0, 20);
+  if (pair && !name2) { toast("Bitte auch den Namen der zweiten Person eintragen."); $("name2Input").focus(); return; }
+  if (pair && name2.toLowerCase() === me.name.toLowerCase()) { toast(SAME_NAME); $("name2Input").focus(); return; }
+  if (!back && online) rememberTwo(pair, name2);
   store.set("msl-name", me.name); store.set("msl-room", name);
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
   if (room) return; // doppelt getippt
-  room = name; tab.set(room); loadSecond(); known = back;
+  room = name; tab.set(room); known = back;
+  if (back) loadSecond(); else { setSecond(pair ? secondOf(name2) : null); alone = !pair; }
   if (invited) history.replaceState(null, "", location.pathname); // eingelöst: Neuladen führt in den Raum, in dem man zuletzt war
   document.querySelectorAll(".room-label").forEach((e) => { e.textContent = "Raum " + room; });
   show("wait");
@@ -417,6 +445,7 @@ $("joinForm").addEventListener("submit", (e) => { e.preventDefault(); enter(); }
 
 let known = false; // den Raum gab es schon: verschwindet er, wurde er gelöscht
 const presence = (on) => Promise.all([myId, second && second.id].filter(Boolean).map((id) => backend.presence(room, id, on)));
+let alone = false, settled = false; // settled: erste Anmeldung ist durch, ab jetzt gilt für die zweite Person der Raum
 let joining = false, leaving = false, away = true; // away: laut Datenbank sind wir nicht da
 async function join(first) {
   if (joining || leaving || denied) return;
@@ -424,8 +453,11 @@ async function join(first) {
   try {
     const both = second;
     await presence(true); // erst abmelden vormerken, dann anmelden
-    const fn = (cur) => applyJoin(cur, myId, me.name, first, both); fn.creates = !known;
-    const two = pairOf(await backend.transact(room, fn, false), myId);
+    const fn = (cur) => applyJoin(cur, myId, me.name, first, both || (alone ? false : null)); fn.creates = !known;
+    const s = await backend.transact(room, fn, false), two = pairOf(s, myId);
+    alone = false; settled = true;
+    if (both && !two && here((s.players || {})[myId])) toast(`${both.name} kann gerade nicht dazu: Du siehst als Chef die Lösung, und der andere Chef-Platz ist besetzt.`);
+    setSecond(two ? { id: two, name: s.players[two].name } : null);
     if (two && !(both && both.id === two)) await backend.presence(room, two, true); // stand noch im Raum
     if (rooms) rooms.touch(room);
   } catch (err) { joining = false; dbError(err); return; }
@@ -452,7 +484,7 @@ function onState(s) {
   // Wir gelten als weg (z. B. iPhone war gesperrt): wieder anmelden
   const mine = s && s.words && (s.players || {})[myId], two = pairOf(s, myId), twoP = two && s.players[two];
   // Fehlen wir ganz, hat der Raum neu angefangen: dann bringt join() die zweite Person wieder mit.
-  if (mine && (second && second.id) !== two) setSecond(two ? { id: two, name: twoP.name } : null);
+  if (settled && mine && (second && second.id) !== two) setSecond(two ? { id: two, name: twoP.name } : null);
   away = online && !(here(mine) && (!two || (here(twoP) && twoP.team === other(mine.team) && pairSeats(s, myId, two) !== 1)));
   if (away) join();
   if (!s || !s.words) return;
@@ -845,19 +877,18 @@ $("pairForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = $("pairName").value.trim().slice(0, 20);
   if (!name || !state || pairId()) return;
-  if (name.toLowerCase() === me.name.toLowerCase()) { toast("Bitte zwei verschiedene Namen nehmen, sonst verwechselt man euch."); return; }
+  if (name.toLowerCase() === me.name.toLowerCase()) { toast(SAME_NAME); return; }
   if (isChief()) {
     const there = other(myTeam()), taken = hasChief(state, there);
     if (taken && waiting(state) && !(await confirmBox(`${NO_MIX} Team ${TEAM[there]} hat schon einen Chef, deshalb gibst du deinen Platz ab und ihr seid beide Spione. ${name} dazuholen?`))) return;
     if (!taken && !(await confirmBox(`${NO_MIX} ${name} wird Chef von Team ${TEAM[there]} und sieht wie du die Lösung. ${name} dazuholen?`))) return;
   }
   document.activeElement.blur();
-  // Gleicher Name am selben Gerät = gleiche Person, so behält sie ihre Punkte.
-  const add = { id: `${myId}_${reactKey(name.toLowerCase()).slice(1)}`, name };
+  const add = secondOf(name);
   try {
     await backend.presence(room, add.id, true);
     const s = await backend.transact(room, (cur) => applyAddSecond(cur, myId, add), false);
-    if (pairOf(s, myId) === add.id) { $("pairName").value = ""; toast(pairText(s)); if (rooms) rooms.touch(room); }
+    if (pairOf(s, myId) === add.id) { $("pairName").value = ""; rememberTwo(true, name); toast(pairText(s)); if (rooms) rooms.touch(room); }
     else { await backend.presence(room, add.id, false); toast("Das geht gerade nicht."); }
   } catch (err) { dbError(err); }
 });
@@ -878,6 +909,7 @@ $("pairOut").addEventListener("click", async () => {
   try {
     await backend.transact(room, (cur) => (pairOf(cur, myId) === two ? applyLeave(cur, two) : cur), false);
     await backend.presence(room, two, false);
+    rememberTwo(false);
   } catch (err) { dbError(err); }
 });
 
