@@ -169,7 +169,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn { zoom: var(--s); }
+.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -254,8 +254,55 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .score-list .best b::before { content: "★ "; }
 .game:has(.status.win) #gameScore { order: -1; }
 
+/* Einladen */
+.invite-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: #ffe9a8; color: var(--gold-ink); font-weight: 600; overflow-wrap: anywhere; }
+a.btn { display: grid; place-items: center; text-align: center; text-decoration: none; }
+.panel .wa-btn.btn, dialog .wa-btn { background: #0b6b46; color: #fff; }
+#inviteDlg { text-align: center; } #inviteDlg p { margin: 0 0 12px; } #inviteDlg .btn { width: 100%; margin-top: 10px; overflow-wrap: anywhere; }
+.qr { width: min(280px, 100%, 38vh); margin: 0 auto; border: 3px solid #1c2250; border-radius: 14px; overflow: hidden; } .qr svg { display: block; }
+
+/* Emoji-Reaktionen: fliegen quer über den Schirm, beim Chef nur neben dem Brett vorbei (reactions.js) */
+.react-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 6px; border-radius: 18px; background: #1a1f5ecc; }
+.game .react-bar { margin: 14px 0; }
+.react-bar button { min-height: 46px; padding: 0; border: 0; border-radius: 12px; background: #ffffff2e; font-size: 26px; line-height: 1; cursor: pointer; transition: opacity .2s; }
+.react-bar button:active { transform: scale(.9); } .react-bar.pause button { opacity: .4; cursor: default; }
+.react-layer { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 12; }
+.fly { position: absolute; top: 40%; display: grid; justify-items: center; gap: 2px; animation: fly 2.8s ease-out both; }
+.fly i { font-style: normal; font-size: 58px; line-height: 1.1; }
+.fly span { font-weight: 700; font-size: 14px; line-height: 1.4; padding: 0 9px; border-radius: 9px; background: #1c2250; color: #fff; white-space: nowrap; }
+.fly.side { left: 30%; grid-auto-flow: column; align-items: center; animation: fly-side 2.8s linear both; } .fly.side i { font-size: 38px; }
+@keyframes fly { 0% { transform: translateY(60vh) scale(.5); opacity: 0; } 12% { opacity: 1; } 45% { transform: translate(18px, 8vh) scale(1.1); } 75% { opacity: 1; } 100% { transform: translate(-12px, -45vh); opacity: 0; } }
+@keyframes fly-side { from { transform: translateX(80vw); } to { transform: translateX(calc(-30vw - 100% - 20px)); } }
+
+/* Titel der Runde */
+.title-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.title-list li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: #eef0ff; }
+.title-list i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-style: normal; font-size: 32px; line-height: 1; background: center / contain no-repeat; }
+.title-list div { display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.title-list b { font: 600 15px var(--display); } .title-list strong { font-size: 18px; } .title-list span { font-size: 14px; }
+.game:has(.status.win) #gameTitles { order: -2; }
+
+/* Finale (finale.js). Ohne Animation, also bei „Bewegung reduzieren“, steht hier überall schon das Endbild. */
+.finale { position: fixed; inset: 0; z-index: 11; cursor: pointer; background: #161f5c var(--sky) center bottom / cover no-repeat; animation: fade .4s; transition: opacity .5s; }
+.finale.out { opacity: 0; pointer-events: none; }
+.finale canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.finale::before { content: ""; position: absolute; inset: 0; background: #0a0f2a; opacity: .35; }
+.finale.coal::before, .dark .scene::after { background: #05070f; opacity: .78; } .finale.coal::before { animation: darken 2s; }
+.dark .scene::after { content: ""; position: absolute; inset: 0; }
+.finale-text { position: absolute; inset: 24% 0 auto; padding: 0 20px; display: grid; justify-items: center; text-align: center; animation: pop .7s .2s backwards; text-shadow: 0 2px 8px #0a0f2a, 0 0 24px #0a0f2a; }
+.finale-text i { width: 120px; height: 120px; background: url(img/gluehwein.svg) center / contain no-repeat; } .finale.green .finale-text i { background-image: url(img/tanne.svg); }
+.finale-text b { font: 700 clamp(40px, 11vw, 84px)/1.05 var(--display); color: var(--gold); } .finale-text span { font-weight: 700; font-size: clamp(20px, 5vw, 30px); line-height: 1.3; margin-top: 10px; }
+.finale.coal { display: flex; flex-direction: column; align-items: center; padding: 9vh 0 8vh; } .finale.coal .finale-text { position: relative; inset: auto; } .finale.coal .finale-text i { width: 90px; height: 90px; background-image: url(img/kohle.svg); }
+.finale-man { display: none; } .finale.coal .finale-man { display: block; position: relative; flex: 0 1 46vh; min-height: 0; width: 100%; margin: auto 0 0; background: url(img/schneemann-traurig.svg) center bottom / contain no-repeat; transform-origin: bottom; animation: sigh 2.6s ease-in-out infinite; }
+.finale small { position: absolute; inset: auto 0 max(18px, env(safe-area-inset-bottom)); text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px #0a0f2a, 0 0 12px #0a0f2a; }
+@media (max-height: 480px) { .finale-text { top: 6%; } .finale-text i, .finale.coal .finale-text i { width: 64px; height: 64px; } .finale-text b { font-size: 40px; } .finale.coal { flex-direction: row; } .finale.coal .finale-text { flex: 3; } .finale.coal .finale-man { flex: 2; height: 78%; margin: auto 0; } }
+.dark .card.revealed.k-coal { box-shadow: 0 0 0 3px var(--gold); }
+@keyframes fade { from { opacity: 0; } } @keyframes darken { from { opacity: 0; } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } }
+@keyframes sigh { 50% { transform: scaleY(.96) rotate(-2deg); } }
+
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
-@media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
+@media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } .finale { background-image: url(img/dorf-breit.svg); } }
 @media (min-width: 1000px) and (min-height: 560px) {
   .over .card.revealed::after { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 23px; }
   .lobby { align-items: center; padding: 4vh 5vw; background-size: 130px; background-position: right 6vw top 8vh; }
@@ -269,12 +316,13 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
   .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
   .note { justify-self: center; align-self: start; }
   .game { max-width: 1800px; height: 100vh; height: 100dvh; min-height: 560px; padding: 14px 22px 18px; display: grid; gap: 14px 20px;
-    grid-template: "top top" auto "board status" auto "board actions" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
+    grid-template: "top top" auto "board status" auto "board actions" auto "board react" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
   [data-size="2"] .game { padding-left: 22px; padding-right: 22px; }
   .top { grid-area: top; flex-wrap: nowrap; } .brand { font-size: 34px; }
   .score { order: 0; width: min(560px, 45vw); flex: none; }
   .status { grid-area: status; margin: 0; } .actions { grid-area: actions; margin: 0; } .actions:not(:has(> :not([hidden]))) { display: none; }
   .turn { font-size: 23px; } .clue b { font-size: 32px; }
+  #gameReact { grid-area: react; } .game .react-bar { margin: 0; }
   .panels { grid-area: panels; margin: 0; overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; border-radius: 18px; }
   .board-wrap { grid-area: board; } .board { height: 100%; grid-auto-rows: minmax(0, 1fr); gap: clamp(8px, .9vw, 16px); }
   [data-size] .card { aspect-ratio: auto; container-type: size; --fmax: min(20cqi, 30cqh); --fit: 150; }

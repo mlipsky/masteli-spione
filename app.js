@@ -2,7 +2,10 @@
 import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSounds } from "./sounds.js?v=2";
-import { createRooms } from "./rooms.js";
+import { createRooms } from "./rooms.js?v=2";
+import { createFinale } from "./finale.js";
+import { createReactions, reactKey } from "./reactions.js";
+import { qrSvg } from "./qr.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
@@ -52,7 +55,7 @@ const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed |
 function applyClue(s, team, word, num, name) {
   s = norm(s);
   if (!s || waiting(s) || (online && s.chiefs[team] !== myId) || s.winner || s.turn !== team || s.clue) return s;
-  s.clue = { word, num, team };
+  s.clue = { word, num, team, id: myId, name, hits: 0 };
   s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
   s.since = now();
   s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
@@ -63,12 +66,17 @@ function applyReveal(s, i, team, name) {
   if (!s || waiting(s) || (online && s.chiefs[team] === myId) || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
   const k = s.key[i], w = s.words[i];
   s.revealed = s.revealed.slice(); s.revealed[i] = true;
+  s.by = { ...s.by, [`k${i}`]: { id: myId, name, team } }; // für die Titel am Rundenende
   const switchTurn = () => passTurn(s);
   if (k === "coal") {
     s.winner = other(team);
     s.log = [...s.log, { team, text: `${name} deckt „${w}“ auf – Kohle! Team ${TEAM[other(team)]} gewinnt.` }];
   } else if (k === team) {
     s.log = [...s.log, { team, text: `${name}: „${w}“ – Treffer!` }];
+    if (s.clue.id) {
+      s.clue = { ...s.clue, hits: (s.clue.hits || 0) + 1 };
+      if (s.clue.hits > ((s.bestClue || {}).hits || 0)) s.bestClue = s.clue;
+    }
     if (left(s, team) === 0) s.winner = team;
     else if (--s.guessesLeft <= 0) switchTurn();
   } else {
@@ -100,6 +108,41 @@ function applyPoints(s) {
     scores[id] = { name: p.name, points: ((scores[id] || {}).points || 0) + 1, last: s.id };
   }
   return { ...s, scores, rounds: (s.rounds || 0) + 1 };
+}
+
+/* ---------- Titel am Rundenende ----------
+   by/k{Karte} = { id, name, team } sagt, wer welche Karte aufgedeckt hat, bestClue ist der Hinweis mit den meisten Treffern.
+   Beides gehört zur Runde und verschwindet mit der nächsten. Alle, die dabei waren, werden genannt. */
+function titlesOf(s) {
+  const who = {}, cards = Object.entries(s.by || {}).filter(([, b]) => b);
+  if (!s.winner || !cards.length) return [];
+  for (const [k, b] of cards) {
+    const x = (who[b.id] = who[b.id] || { id: b.id, name: b.name, hit: 0, neutral: 0, gift: 0, coal: 0, all: 0 });
+    const kind = s.key[Number(k.slice(1))];
+    x[kind === b.team ? "hit" : kind === "neutral" ? "neutral" : kind === "coal" ? "coal" : "gift"]++; x.all++;
+  }
+  const list = [], named = new Set(), people = Object.values(who);
+  const add = (icon, title, winners, text) => {
+    if (!winners.length) return;
+    winners.forEach((x) => named.add(x.id));
+    list.push({ icon, title, names: winners.map((x) => x.name).join(" und "), text });
+  };
+  const top = (field, min) => { const n = Math.max(min, ...people.map((x) => x[field])); return [people.filter((x) => x[field] === n), n]; };
+  const cardsText = (n) => (n === 1 ? "1 Karte" : `${n} Karten`);
+  const each = (l) => (l.length > 1 ? "je " : "");
+  const [spies, hits] = top("hit", 1);
+  add("🕵️", "Meisterspion", spies, `${each(spies)}${hits} Treffer`);
+  const clue = s.bestClue;
+  if (clue && clue.hits > 1) add("💡", "Hinweis-Genie", [clue], `${clue.hits} Treffer mit „${clue.word}“`);
+  add("🎯", "Treffsicher", people.filter((x) => x.hit > 1 && x.hit === x.all && !named.has(x.id)), "kein einziger Fehlgriff");
+  add("coal", "Kohlenkönig", people.filter((x) => x.coal), "sorgt für einen warmen Ofen");
+  const [givers, gifts] = top("gift", 1);
+  add("🎁", "Wichtel", givers, `${each(givers)}${cardsText(gifts)} ans andere Team verschenkt`);
+  const [friends, men] = top("neutral", 2);
+  add("neutral", "Schneemann-Fan", friends, `${each(friends)}${men} Schneemänner getroffen`);
+  const rest = Object.entries(s.players).filter(([id, p]) => p.name && p.round === s.id && !named.has(id)).map(([id, p]) => ({ id, name: p.name }));
+  if (rest.length) list.push({ icon: "🤫", title: rest.length > 1 ? "Geheime Helfer" : "Geheime Hilfe", names: rest.map((x) => x.name).join(", "), text: "unauffällig mitgedacht" });
+  return list;
 }
 
 /* ---------- Timer (aus, bis ihn jemand einschaltet) ----------
@@ -203,7 +246,9 @@ async function makeBackend() {
       async presence() {}
     };
   }
-  const { db, ref, onValue, runTransaction, onDisconnect } = await firebase();
+  const { db, ref, onValue, runTransaction, onDisconnect, onChildAdded, onChildChanged, set, serverTimestamp } = await firebase();
+  let connected = false;
+  onValue(ref(db, ".info/connected"), (snap) => { connected = Boolean(snap.val()); });
   onValue(ref(db, ".info/serverTimeOffset"), (snap) => { clockOffset = snap.val() || 0; });
   return {
     subscribe(room, fn, fail) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val()), fail); },
@@ -221,6 +266,12 @@ async function makeBackend() {
     async presence(room, id, on) {
       const d = onDisconnect(ref(db, `rooms/${room}/players/${id}`));
       await (on ? d.update({ online: false }) : d.cancel());
+    },
+    // Siehe reactions.js. Liefert die Funktion zum Senden; ohne Verbindung sendet sie nicht, sonst käme später alles auf einmal.
+    reactions(room, id, fn) {
+      const at = ref(db, `rooms/${reactKey(room)}`), got = (snap) => fn(snap.key, snap.val());
+      onChildAdded(at, got, console.error); onChildChanged(at, got, console.error);
+      return (e) => { if (connected) set(ref(db, `rooms/${reactKey(room)}/${id}`), { e, t: serverTimestamp() }).catch(console.error); return connected; };
     }
   };
 }
@@ -255,20 +306,50 @@ const tab = {
   set(v) { try { v ? sessionStorage.setItem("msl-in", v) : sessionStorage.removeItem("msl-in"); } catch {} }
 };
 
+const roomName = (text) => text.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24);
+
+/* ---------- Einladen: Link führt direkt in den Raum, der Name wird trotzdem gefragt ---------- */
+const invited = roomName(new URLSearchParams(location.search).get("raum") || "");
+const inviteLink = () => `${location.origin}${location.pathname}?raum=${encodeURIComponent(room)}`;
+if (invited && online) {
+  $("roomInput").value = invited;
+  $("inviteNote").textContent = `Du bist in den Raum „${invited}“ eingeladen. Trag deinen Namen ein und tippe auf „Mitspielen“.`;
+  $("inviteNote").hidden = false;
+}
+function renderInvite() {
+  const link = inviteLink(), text = `Spielst du mit? MaSteLi – Die Weihnachtsspione, Raum „${room}“. Einfach hier tippen: ${link}`;
+  document.querySelectorAll(".wa-btn").forEach((a) => { a.href = `https://wa.me/?text=${encodeURIComponent(text)}`; });
+  $("qr").innerHTML = qrSvg(link); $("inviteRoom").textContent = `Raum „${room}“`;
+}
+document.querySelectorAll(".invite-btn").forEach((b) => b.addEventListener("click", () => { $("inviteDlg").showModal(); $("inviteDlg").scrollTop = 0; })); // bei großer Schrift zuerst den Code zeigen
+$("inviteClose").addEventListener("click", () => $("inviteDlg").close());
+$("inviteCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(inviteLink()); $("inviteCopy").textContent = "Link kopiert ✓"; }
+  catch { $("inviteCopy").textContent = inviteLink(); } // dann eben von Hand
+  setTimeout(() => { $("inviteCopy").textContent = "Link kopieren"; }, 4000);
+});
+
+const finale = createFinale({ $ });
+const reactions = createReactions({ $, myId, now, toast: (m) => toast(m),
+  nameOf: (id) => { const p = state && state.players[id]; return p ? p.name : null; },
+  keepClear: () => (screen === "game" && isChief() ? $("board") : null) });
+
 async function enter(back = false) {
   me.name = $("nameInput").value.trim().slice(0, 20);
   if (!me.name) return;
-  const name = $("roomInput").value.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24) || "weihnachten";
+  const name = roomName($("roomInput").value) || "weihnachten";
   store.set("msl-name", me.name); store.set("msl-room", name);
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
   if (room) return; // doppelt getippt
   room = name; tab.set(room); known = back;
+  if (invited) history.replaceState(null, "", location.pathname); // eingelöst: Neuladen führt in den Raum, in dem man zuletzt war
   document.querySelectorAll(".room-label").forEach((e) => { e.textContent = "Raum " + room; });
   show("wait");
   if (rooms) rooms.close();
   setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
   backend.subscribe(room, onState, dbError);
+  if (online) { renderInvite(); reactions.start(room, backend); }
   if (online) join(true); else if (!state || !state.words) actNew(() => createGame());
 }
 $("joinForm").addEventListener("submit", (e) => { e.preventDefault(); enter(); });
@@ -312,6 +393,8 @@ function onState(s) {
   state = norm(s);
   if (online && !here(state.players[myId]) && (!prev || !state.players[myId])) { state = prev; return; } // erst anmelden, dann zeigen
   sounds.update(prev, state);
+  if (waiting(state) || !state.winner || state.id !== prevId) finale.stop();
+  else if (prev && !waiting(prev) && !prev.winner) finale.play(finaleOf(state));
   // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
   if (clueKey(state) !== prevClue) selected = -1;
   if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); }
@@ -324,6 +407,12 @@ function onState(s) {
   if (entered) toast(`Du bist ${chief ? "Chef" : "Spion"} im Team ${TEAM[myTeam()]}.`);
   else if (online && wasChief && !chief && !waiting(state) && prev.id === state.id && prev.players[myId].team === myTeam() && hasChief(state, myTeam()))
     toast(`${chiefOf(state, myTeam()).name} hat als Chef übernommen. Du kennst die Karten schon, also bitte nicht mitraten.`);
+}
+
+function finaleOf(s) {
+  const coal = s.key.findIndex((k, i) => k === "coal" && s.revealed[i]), team = s.winner, wins = `Team\u00a0${TEAM[team]} gewinnt!`;
+  if (coal >= 0) return { team, coal: true, title: "Oh nein, die Kohle!", text: `Sie steckte hinter „${s.words[coal]}“. ${wins}` };
+  return { team, title: wins, text: !online || myTeam() === team ? "Glückwunsch und frohe Weihnachten!" : "Gut gespielt! Frohe Weihnachten!" };
 }
 
 const clueKey = (s) => (s && s.clue ? `${s.turn}|${s.clue.word}|${s.clue.num}` : "");
@@ -388,18 +477,19 @@ function show(name) {
   screen = name;
   for (const id of ["lobby", "wait", "game"]) $(id).hidden = id !== name;
   const at = name === "wait" ? "wait" : "game"; // diese Kästen gibt es nur einmal, sie ziehen mit um
-  $(at + "Round").append($("roundBox")); $(at + "Score").append($("scoreBox")); $(at + "Timer").append($("timerBox"));
+  $(at + "Round").append($("roundBox")); $(at + "Score").append($("scoreBox")); $(at + "Timer").append($("timerBox")); $(at + "React").append($("reactBox"));
   scrollTo(0, 0);
 }
 function render() {
   if (!state) return;
   renderScore(); renderTimer();
-  if (online && waiting(state)) { show("wait"); renderWait(); return; }
+  if (online && waiting(state)) { document.body.classList.remove("dark"); show("wait"); renderWait(); return; }
   show("game");
   const s = state, chief = isChief(), team = myTeam();
   // Rundenende: alle sehen die restlichen Karten wie sonst nur der Chef. Reine Anzeige, s.revealed bleibt unverändert.
   const over = Boolean(s.winner), seeAll = chief || over;
   document.body.classList.toggle("chief", seeAll);
+  document.body.classList.toggle("dark", over && s.key.some((k, i) => k === "coal" && s.revealed[i]));
   $("board").classList.toggle("chief", seeAll);
   $("board").classList.toggle("over", over);
   $("redLeft").textContent = left(s, "red");
@@ -472,7 +562,7 @@ function render() {
   const cb = document.querySelector("#roleSeg [data-role=chief]");
   cb.textContent = taken ? `Chef ist ${chiefOf(s, team).name}` : "Chef (gibt Hinweise)";
   cb.setAttribute("aria-disabled", taken);
-  $("teamSeg").hidden = $("toWaitBtn").hidden = !online;
+  $("teamSeg").hidden = $("toWaitBtn").hidden = document.querySelector("#game .invite-btn").hidden = !online;
 
   // Spieler
   $("players").replaceChildren(...Object.entries(s.players).filter(([, p]) => here(p)).map(([id, p]) => {
@@ -482,6 +572,17 @@ function render() {
     li.append(d, n);
     if (s.chiefs[p.team] === id) { const e = document.createElement("em"); e.textContent = "Chef"; li.append(e); }
     return li;
+  }));
+
+  // Titel der Runde. An einem gemeinsamen Gerät weiß das Spiel nicht, wer getippt hat.
+  const titles = online ? titlesOf(s) : [];
+  $("gameTitles").hidden = !titles.length;
+  $("titleList").replaceChildren(...titles.map((t) => {
+    const li = make("li"), svg = { coal: "kohle", neutral: "schneemann" }[t.icon], icon = make("i", "", svg ? "" : t.icon);
+    if (svg) icon.style.backgroundImage = `url(img/${svg}.svg)`;
+    icon.setAttribute("aria-hidden", "true");
+    const p = make("div"); p.append(make("b", "", t.title), make("strong", "", t.names), make("span", "", t.text));
+    li.append(icon, p); return li;
   }));
 
   // Verlauf (neueste oben)
@@ -733,5 +834,5 @@ const rooms = online ? createRooms({ $, store, firebase, confirmBox, toast, join
 } }) : null;
 try { const m = sessionStorage.getItem("msl-msg"); if (m) { sessionStorage.removeItem("msl-msg"); toast(m); } } catch {}
 
-if (online && tab.get() && $("nameInput").value) { $("roomInput").value = tab.get(); enter(true); }
+if (online && !invited && tab.get() && $("nameInput").value) { $("roomInput").value = tab.get(); enter(true); }
 else if (rooms) rooms.open();
