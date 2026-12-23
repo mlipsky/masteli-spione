@@ -236,6 +236,10 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .timer.soon i { background: repeating-linear-gradient(135deg, #fff 0 6px, var(--gold) 6px 12px); }
 #timerSeg .on::before { content: "✓ "; }
 #timerSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
+#timerSeg .own { grid-column: 1 / -1; }
+.timer-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; border-radius: 12px; background: #eef0ff; }
+.timer-form input { text-align: center; font: 600 20px var(--display); }
+.timer-form .btn { grid-column: 1 / -1; margin-top: 2px; }
 #timerBox p, #scoreBox p { margin: 8px 0 0; }
 
 /* Punktestand; am Rundenende rückt er nach vorn */

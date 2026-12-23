@@ -106,7 +106,9 @@ function applyPoints(s) {
    timer = Sekunden für jeden Hinweis und jedes Raten, since = Beginn der laufenden Zeit (Uhr der Datenbank).
    Beim Raten endet der Zug mit der Zeit, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt. */
 const TIMES = [0, 60, 120, 180];
-const timeText = (sec) => (sec ? `${sec / 60} Minute${sec === 60 ? "" : "n"}` : "Aus");
+const MIN_TIME = 10, MAX_TIME = 30 * 60; // Grenzen für die eigene Zeit, gegen Tippfehler
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+const timeText = (sec) => (!sec ? "Aus" : sec < 60 ? `${sec} Sekunden` : sec % 60 ? `${clock(sec)} Minuten` : `${sec / 60} Minute${sec === 60 ? "" : "n"}`);
 const timeLeft = (s) => s.since + s.timer * 1000 - now();
 const timed = (s) => Boolean(s && s.timer && s.since && !waiting(s) && !s.winner);
 function applyTimer(s, sec, name) {
@@ -512,15 +514,32 @@ $("scoreReset").addEventListener("click", async () => {
 });
 
 $("timerSeg").append(...TIMES.map((sec) => { const b = make("button", "", timeText(sec)); b.type = "button"; b.dataset.sec = sec; return b; }));
+const setTimer = (sec) => { $("timerForm").hidden = true; act((cur) => applyTimer(cur, sec, me.name)); renderTimer(); };
+{ const b = make("button", "own", "Eigene Zeit"); b.type = "button"; b.id = "timerOwn"; $("timerSeg").append(b); }
 $("timerSeg").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (b && state) act((cur) => applyTimer(cur, Number(b.dataset.sec), me.name));
+  const b = e.target.closest("button"); if (!b || !state) return;
+  if (b.id !== "timerOwn") { setTimer(Number(b.dataset.sec)); return; }
+  const form = $("timerForm"); form.hidden = !form.hidden;
+  if (!form.hidden) { const sec = state.timer || 90; $("timerMin").value = Math.floor(sec / 60); $("timerSec").value = sec % 60; $("timerMin").select(); }
+  renderTimer();
+});
+$("timerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const [min, sec] = ["timerMin", "timerSec"].map((id) => $(id).value.trim() || "0");
+  const all = Number(min) * 60 + Number(sec);
+  if (!/^\d+$/.test(min + sec) || all < MIN_TIME || all > MAX_TIME) { toast(`Bitte eine Zeit zwischen ${timeText(MIN_TIME)} und ${timeText(MAX_TIME)} eingeben.`); return; }
+  document.activeElement.blur(); // Tastatur weg
+  setTimer(all);
 });
 function renderTimer() {
   const sec = state.timer || 0;
+  const own = !TIMES.includes(sec);
   document.querySelectorAll("#timerSeg button").forEach((b) => {
-    const on = Number(b.dataset.sec) === sec;
+    const on = b.id === "timerOwn" ? own : Number(b.dataset.sec) === sec;
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
   });
+  $("timerOwn").textContent = own ? `Eigene Zeit: ${timeText(sec)}` : "Eigene Zeit";
+  $("timerOwn").setAttribute("aria-expanded", !$("timerForm").hidden);
   $("timerHint").textContent = sec
     ? `Je ${timeText(sec)} für den Hinweis und fürs Raten. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.`
     : "Ohne Timer spielt ihr ganz in Ruhe.";
@@ -532,13 +551,13 @@ function tick() {
   const s = state, on = timed(s);
   $("timer").hidden = !on;
   if (!on) { ringFor = null; return; }
-  const ms = Math.min(timeLeft(s), s.timer * 1000), rest = Math.max(0, Math.ceil(ms / 1000)), over = ms <= 0, soon = !over && rest <= 15;
+  const ms = Math.min(timeLeft(s), s.timer * 1000), rest = Math.max(0, Math.ceil(ms / 1000)), over = ms <= 0, soon = !over && rest <= Math.min(15, s.timer / 4);
   // Hat ein anderes Gerät den Zug schon beendet, steht es im Verlauf.
   if (ringFor && (ringFor === s.since ? over : (s.log.at(-1) || { text: "" }).text.startsWith(TIME_UP))) { ringFor = null; sounds.ring(); }
   if (!over) ringFor = s.since;
   const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
   put("timerText", over ? (s.clue ? TIME_UP : `${TIME_UP} Der Hinweis darf trotzdem noch kommen.`) : soon ? "Gleich ist die Zeit um" : s.clue ? "Zeit zum Raten" : "Zeit für den Hinweis");
-  put("timerNum", `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`);
+  put("timerNum", clock(rest));
   $("timerBar").style.width = `${Math.max(0, ms / (s.timer * 10))}%`;
   $("timer").classList.toggle("soon", soon); $("timer").classList.toggle("over", over);
   // Das ratende Handy kann gesperrt sein, deshalb darf jedes Gerät den Zug beenden. Zeitversetzt, damit nicht alle zugleich schreiben.
