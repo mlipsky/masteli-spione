@@ -16,6 +16,7 @@ button { font-family: inherit; }
 /* Hintergrund */
 .scene, .snow { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
 .scene { background: var(--sky) center bottom / cover no-repeat; }
+@media (orientation: landscape) { .scene { background-position: center; } }
 .snow { overflow: hidden; }
 .snow::before, .snow::after { content: ""; position: absolute; inset: -400px 0 0; animation: snow 16s linear infinite;
   background: radial-gradient(3px 3px at 40px 60px, #fff 60%, #fff0), radial-gradient(2px 2px at 170px 210px, #fff 60%, #fff0), radial-gradient(4px 4px at 250px 110px, #fffc 60%, #fff0), radial-gradient(2px 2px at 90px 330px, #fff 60%, #fff0), radial-gradient(3px 3px at 300px 360px, #fffc 60%, #fff0);
@@ -144,7 +145,8 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .game:has(.status.red) .pill.green, .game:has(.status.green) .pill.red { filter: saturate(.75) brightness(.8); }
 .status.win .turn { color: var(--gold); }
 .chief .card:not(.revealed) { --fit: 146; }
-/* Themenwahl */
+/* Themenwahl: Haken zusätzlich zur Farbe */
+#topicSeg .on::before { content: "✓ "; }
 #topicBox { margin-bottom: 14px; }
 #topicBox p { margin: 0 0 8px; }
 #topicSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }

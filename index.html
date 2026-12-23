@@ -91,6 +91,12 @@
 
       <div class="panel">
         <h2>Neue Runde</h2>
+        <div id="topicBox">
+          <p class="small" id="topicHint">Themengebiete antippen: Gelbe mit Haken sind dabei.</p>
+          <div class="seg" id="topicSeg" role="group" aria-labelledby="topicHint"></div>
+          <p class="small" id="topicCount" aria-live="polite"></p>
+          <button class="btn ghost" id="topicAllBtn" type="button">Alle abwählen</button>
+        </div>
         <label class="small">Eigene Familienwörter (mit Komma getrennt)
           <textarea id="customWords" rows="3" placeholder="Opas Garage, Sauna, Tante Gabi …"></textarea>
         </label>
