@@ -52,21 +52,21 @@ function createGame(custom = [], onlyCustom = false, topics = ALL_TOPICS, before
 const left = (s, team) => s.key.filter((k, i) => k === team && !s.revealed[i]).length;
 const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null, scores: s.scores || {} });
 
-function applyClue(s, team, word, num, name) {
+function applyClue(s, team, word, num, name, id = myId) {
   s = norm(s);
-  if (!s || waiting(s) || (online && s.chiefs[team] !== myId) || s.winner || s.turn !== team || s.clue) return s;
-  s.clue = { word, num, team, id: myId, name, hits: 0 };
+  if (!s || waiting(s) || (online && s.chiefs[team] !== id) || s.winner || s.turn !== team || s.clue) return s;
+  s.clue = { word, num, team, id, name, hits: 0 };
   s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
   s.since = now();
   s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
   return s;
 }
-function applyReveal(s, i, team, name) {
+function applyReveal(s, i, team, name, id = myId) {
   s = norm(s);
-  if (!s || waiting(s) || (online && s.chiefs[team] === myId) || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
+  if (!s || waiting(s) || (online && s.chiefs[team] === id) || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
   const k = s.key[i], w = s.words[i];
   s.revealed = s.revealed.slice(); s.revealed[i] = true;
-  s.by = { ...s.by, [`k${i}`]: { id: myId, name, team } }; // für die Titel am Rundenende
+  s.by = { ...s.by, [`k${i}`]: { id, name, team } }; // für die Titel am Rundenende
   const switchTurn = () => passTurn(s);
   if (k === "coal") {
     s.winner = other(team);
@@ -184,32 +184,84 @@ const smallerTeam = (players) => {
 };
 const STALE = 3 * 60 * 60 * 1000; // so alte Runden setzt niemand mehr fort
 
+/* Zwei Personen an einem Gerät: Die zweite ist ein eigener Eintrag in players mit „with“ = id der ersten.
+   Punkte, Titel und Teams zählen sie dadurch von selbst einzeln. Es gilt immer:
+   Beide haben ein Team, und zwar verschiedene. Und beide sind Chef oder beide Spion, nie gemischt:
+   sonst sähe der Spion die Lösung. Deshalb werden beide Chef-Plätze nur zusammen vergeben und abgegeben. */
+const pairOf = (s, id) => Object.keys((s && s.players) || {}).find((k) => s.players[k].with === id && s.players[k].name) || null;
+const mateOf = (s, id) => { const w = s.players[id] && s.players[id].with; return w && s.players[w] ? w : pairOf(s, id); }; // in beide Richtungen
+const pairSeats = (s, id, two) => ["red", "green"].filter((t) => { const c = (s.chiefs || {})[t]; return c && c === (s.players[id].team === t ? id : two); }).length;
+// Beide Chef-Plätze sind frei, gehören schon den beiden oder ihr Chef ist gerade nicht da.
+const pairMayLead = (s, id, two) => ["red", "green"].every((t) => { const c = (s.chiefs || {})[t]; return c === id || c === two || !hasChief(s, t); });
+function dropSeats(chiefs, ...ids) { for (const t of ["red", "green"]) if (ids.includes(chiefs[t])) delete chiefs[t]; }
+function applyPairRole(s, id, role) {
+  const two = pairOf(s, id);
+  if (!two || (role === "chief" && !pairMayLead(s, id, two))) return s;
+  const chiefs = { ...s.chiefs };
+  if (role === "chief") for (const x of [id, two]) freeSeat(s, chiefs, s.players[x].team, x);
+  else dropSeats(chiefs, id, two);
+  return { ...s, chiefs };
+}
+// Platz übernehmen. Gehörte er zu einem Paar, verliert es auch den anderen, sonst wäre es gemischt.
+function freeSeat(s, chiefs, team, id) {
+  const before = chiefs[team], mate = before && before !== id && mateOf(s, before);
+  if (mate && mate !== id) dropSeats(chiefs, mate);
+  chiefs[team] = id;
+}
+function applyPair(s, id, second) {
+  const players = { ...s.players }, chiefs = { ...s.chiefs }, old = pairOf(s, id);
+  if (old && old !== second.id) { delete players[old]; dropSeats(chiefs, old); }
+  const team = players[id].team || smallerTeam(players), round = !waiting(s) && !s.winner ? { round: s.id } : {};
+  players[id] = { ...players[id], team };
+  players[second.id] = { ...players[second.id], ...round, name: second.name, online: true, with: id, team: other(team) };
+  s = { ...s, players, chiefs };
+  // Ist einer schon Chef, wird es der andere auch. Ist dessen Platz besetzt, geben beide ab.
+  const lead = Object.values(chiefs).some((c) => c === id || c === second.id) && pairMayLead(s, id, second.id);
+  return applyPairRole(s, id, lead ? "chief" : "agent");
+}
+// Wer als Chef die Karten der laufenden Runde kennt, kann jemanden nur als zweiten Chef dazuholen.
+const knowsCards = (s, id) => !waiting(s) && !s.winner && Object.values(s.chiefs || {}).includes(id);
+const mayAdd = (s, id) => !knowsCards(s, id) || !hasChief(s, other(s.players[id].team));
+const applyAddSecond = (s, id, second) => (!s || !s.players || !s.players[id] || pairOf(s, id) || !mayAdd(s, id) ? s : applyPair(s, id, second));
+function applySwap(s, id) {
+  const two = pairOf(s, id);
+  if (!two) return s;
+  const { team } = s.players[id], chiefs = { ...s.chiefs };
+  if (pairSeats(s, id, two) === 2) { chiefs[team] = two; chiefs[other(team)] = id; }
+  return { ...s, chiefs, players: { ...s.players, [id]: { ...s.players[id], team: other(team) }, [two]: { ...s.players[two], team } } };
+}
+
 // Betreten, neu laden und Rückkehr nach einem Abriss. Team und Chef-Platz bleiben dabei erhalten.
-function applyJoin(s, id, name, first) {
+// Die zweite Person am Gerät kommt immer mit zurück.
+function applyJoin(s, id, name, first, second = null) {
   if (!s || !s.words) s = { ...createGame(), phase: "lobby", players: s && s.players };
   let players = { ...s.players };
-  const alone = !Object.entries(players).some(([k, p]) => k !== id && here(p));
-  if (first && alone && (!s.phase || Date.now() - s.id > STALE || (!waiting(s) && s.winner))) {
+  const alone = !Object.entries(players).some(([k, p]) => k !== id && p.with !== id && here(p));
+  const old = pairOf(s, id), stale = Date.now() - s.id > STALE;
+  if (!second && old && !(first && alone && stale)) second = { id: old, name: players[old].name };
+  if (first && alone && (!s.phase || stale || (!waiting(s) && s.winner))) {
     s = { ...s, phase: "lobby", chiefs: null, pick: null, timer: null }; players = {};
   }
   const mine = { ...players[id], name, online: true };
   if (!waiting(s) && !mine.team) mine.team = smallerTeam(players);
   if (!waiting(s) && !s.winner) mine.round = s.id;
-  return { ...s, players: { ...players, [id]: mine } };
+  s = { ...s, players: { ...players, [id]: mine } };
+  return second ? applyPair(s, id, second) : s;
 }
 function applySeat(s, id, team, role) {
-  if (!s || !s.players || !s.players[id]) return s;
+  if (!s || !s.players || !s.players[id] || pairOf(s, id)) return s; // zu zweit: applyPairRole und applySwap
   const chiefs = { ...s.chiefs };
   if (role === "chief" && chiefs[team] !== id && hasChief(s, team)) return s; // Platz ist besetzt
   for (const t of ["red", "green"]) if (chiefs[t] === id) delete chiefs[t];
-  if (role === "chief") chiefs[team] = id;
+  if (role === "chief") freeSeat(s, chiefs, team, id);
   return { ...s, chiefs, players: { ...s.players, [id]: { ...s.players[id], team } } };
 }
 function applyLeave(s, id) {
   if (!s) return s;
   const players = { ...s.players }, chiefs = { ...s.chiefs };
-  delete players[id];
-  for (const t of ["red", "green"]) if (chiefs[t] === id) delete chiefs[t];
+  const two = pairOf(s, id);
+  delete players[id]; if (two) delete players[two];
+  dropSeats(chiefs, id, two);
   return { ...s, players, chiefs };
 }
 // Neue Runde für alle im Raum. Wer noch kein Team hat, kommt ins kleinere.
@@ -305,6 +357,15 @@ const tab = {
   get() { try { return sessionStorage.getItem("msl-in"); } catch { return null; } },
   set(v) { try { v ? sessionStorage.setItem("msl-in", v) : sessionStorage.removeItem("msl-in"); } catch {} }
 };
+// Die zweite Person an diesem Gerät: { id, name } oder null. Im Tab gemerkt, damit sie auch zurückkommt, wenn der Raum inzwischen neu angefangen hat.
+let second = null;
+function setSecond(v) {
+  second = v;
+  try { v ? sessionStorage.setItem("msl-second", JSON.stringify({ ...v, room })) : sessionStorage.removeItem("msl-second"); } catch {}
+}
+function loadSecond() {
+  try { const v = JSON.parse(sessionStorage.getItem("msl-second")); second = v && v.room === room ? { id: v.id, name: v.name } : null; } catch { second = null; }
+}
 
 const roomName = (text) => text.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24);
 
@@ -331,7 +392,7 @@ $("inviteCopy").addEventListener("click", async () => {
 
 const finale = createFinale({ $ });
 const reactions = createReactions({ $, myId, now, toast: (m) => toast(m),
-  nameOf: (id) => { const p = state && state.players[id]; return p ? p.name : null; },
+  nameOf: (id) => { const p = state && state.players[id], two = pairOf(state, id); return p ? p.name + (two ? ` & ${state.players[two].name}` : "") : null; },
   keepClear: () => (screen === "game" && isChief() ? $("board") : null) });
 
 async function enter(back = false) {
@@ -342,7 +403,7 @@ async function enter(back = false) {
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
   if (room) return; // doppelt getippt
-  room = name; tab.set(room); known = back;
+  room = name; tab.set(room); loadSecond(); known = back;
   if (invited) history.replaceState(null, "", location.pathname); // eingelöst: Neuladen führt in den Raum, in dem man zuletzt war
   document.querySelectorAll(".room-label").forEach((e) => { e.textContent = "Raum " + room; });
   show("wait");
@@ -355,14 +416,17 @@ async function enter(back = false) {
 $("joinForm").addEventListener("submit", (e) => { e.preventDefault(); enter(); });
 
 let known = false; // den Raum gab es schon: verschwindet er, wurde er gelöscht
+const presence = (on) => Promise.all([myId, second && second.id].filter(Boolean).map((id) => backend.presence(room, id, on)));
 let joining = false, leaving = false, away = true; // away: laut Datenbank sind wir nicht da
 async function join(first) {
   if (joining || leaving || denied) return;
   joining = true;
   try {
-    await backend.presence(room, myId, true); // erst abmelden vormerken, dann anmelden
-    const fn = (cur) => applyJoin(cur, myId, me.name, first); fn.creates = !known;
-    await backend.transact(room, fn, false);
+    const both = second;
+    await presence(true); // erst abmelden vormerken, dann anmelden
+    const fn = (cur) => applyJoin(cur, myId, me.name, first, both); fn.creates = !known;
+    const two = pairOf(await backend.transact(room, fn, false), myId);
+    if (two && !(both && both.id === two)) await backend.presence(room, two, true); // stand noch im Raum
     if (rooms) rooms.touch(room);
   } catch (err) { joining = false; dbError(err); return; }
   joining = false;
@@ -371,7 +435,7 @@ async function join(first) {
 
 // Zurück zum Start. Vorher abmelden, aber ohne Netz nicht hängen bleiben.
 async function goodbye(work) {
-  tab.set(null);
+  tab.set(null); setSecond(null);
   await Promise.race([Promise.resolve(work).catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]);
   location.reload();
 }
@@ -382,11 +446,14 @@ function onState(s) {
   if (known && !(s && s.words)) {
     leaving = true;
     try { sessionStorage.setItem("msl-msg", `Den Raum „${room}“ gibt es nicht mehr.`); } catch {}
-    goodbye(backend.presence(room, myId, false)); return;
+    goodbye(presence(false)); return;
   }
   if (s && s.words) known = true;
   // Wir gelten als weg (z. B. iPhone war gesperrt): wieder anmelden
-  away = online && !(s && s.words && here((s.players || {})[myId]));
+  const mine = s && s.words && (s.players || {})[myId], two = pairOf(s, myId), twoP = two && s.players[two];
+  // Fehlen wir ganz, hat der Raum neu angefangen: dann bringt join() die zweite Person wieder mit.
+  if (mine && (second && second.id) !== two) setSecond(two ? { id: two, name: twoP.name } : null);
+  away = online && !(here(mine) && (!two || (here(twoP) && twoP.team === other(mine.team) && pairSeats(s, myId, two) !== 1)));
   if (away) join();
   if (!s || !s.words) return;
   const prev = state, prevId = state && state.id, prevClue = clueKey(state), wasChief = prev && isChief();
@@ -404,14 +471,18 @@ function onState(s) {
   const chief = isChief(), entered = online && !waiting(state) && (!prev || waiting(prev) || !prev.players[myId]);
   if (chief !== Boolean(wasChief)) selected = -1;
   render();
-  if (entered) toast(`Du bist ${chief ? "Chef" : "Spion"} im Team ${TEAM[myTeam()]}.`);
-  else if (online && wasChief && !chief && !waiting(state) && prev.id === state.id && prev.players[myId].team === myTeam() && hasChief(state, myTeam()))
+  if (entered && two) toast(pairText(state));
+  else if (entered) toast(`Du bist ${chief ? "Chef" : "Spion"} im Team ${TEAM[myTeam()]}.`);
+  else if (two && wasChief && !chief && !waiting(state) && !state.winner && prev.id === state.id)
+    toast("Ihr seid jetzt beide Spione. Ihr kennt die Karten schon, also bitte nicht mitraten.");
+  else if (online && !two && wasChief && !chief && !waiting(state) && prev.id === state.id && prev.players[myId].team === myTeam() && hasChief(state, myTeam()))
     toast(`${chiefOf(state, myTeam()).name} hat als Chef übernommen. Du kennst die Karten schon, also bitte nicht mitraten.`);
 }
 
 function finaleOf(s) {
   const coal = s.key.findIndex((k, i) => k === "coal" && s.revealed[i]), team = s.winner, wins = `Team\u00a0${TEAM[team]} gewinnt!`;
   if (coal >= 0) return { team, coal: true, title: "Oh nein, die Kohle!", text: `Sie steckte hinter „${s.words[coal]}“. ${wins}` };
+  if (pairId()) return { team, title: wins, text: `Glückwunsch, ${state.players[[myId, pairId()].find((id) => state.players[id].team === team)].name}! Frohe Weihnachten!` };
   return { team, title: wins, text: !online || myTeam() === team ? "Glückwunsch und frohe Weihnachten!" : "Gut gespielt! Frohe Weihnachten!" };
 }
 
@@ -429,7 +500,16 @@ function dbError(err) {
   if (state) toast(denied ? "Die Datenbank lehnt den Zugriff ab." : "Das hat nicht geklappt – bitte nochmal versuchen.");
   else showProblem("Keine Verbindung zum Spiel", text);
 }
-const isChief = () => Boolean(online ? state && state.chiefs[myTeam()] === myId : me.chief);
+const pairId = () => (online ? pairOf(state, myId) : null);
+const pairLeads = (s) => pairSeats(s, myId, pairOf(s, myId)) === 2;
+const pairText = (s) => {
+  const [a, b] = [myId, pairOf(s, myId)].map((id) => s.players[id]);
+  return pairLeads(s) ? `${a.name} ist Chef von Team ${TEAM[a.team]}, ${b.name} von Team ${TEAM[b.team]}.` : `${a.name} spielt für ${TEAM[a.team]}, ${b.name} für ${TEAM[b.team]}.`;
+};
+// Zu zweit spielt das Gerät immer für die Person, deren Team am Zug ist.
+const activeId = () => { const two = pairId(); return two && state.players[two].team === state.turn ? two : myId; };
+const activeName = () => (pairId() ? state.players[activeId()].name : me.name);
+const isChief = () => Boolean(online ? state && (pairId() ? pairLeads(state) : state.chiefs[myTeam()] === myId) : me.chief);
 
 // Platz wechseln. Erst die Antwort der Datenbank zählt, damit nie zwei Chefs die Karten sehen.
 async function takeSeat(team, role) {
@@ -446,7 +526,7 @@ async function takeSeat(team, role) {
 function act(fn, local) { if (backend && room) backend.transact(room, fn, local).then(() => rooms && rooms.touch(room)).catch(dbError); }
 function actNew(fn) { fn.creates = true; backend.transact(room, fn, false).catch(dbError); }
 // Im Einzelgerät-Modus spielt man immer für das Team am Zug.
-const myTeam = () => (online ? state && state.players[myId] && state.players[myId].team : state && state.turn);
+const myTeam = () => (online ? state && state.players[myId] && state.players[activeId()].team : state && state.turn);
 
 /* ---------- Darstellung ---------- */
 // Lange Wörter an einer Silbenfuge nahe der Mitte umbrechen, damit sie auf dem iPhone groß genug bleiben.
@@ -477,15 +557,15 @@ function show(name) {
   screen = name;
   for (const id of ["lobby", "wait", "game"]) $(id).hidden = id !== name;
   const at = name === "wait" ? "wait" : "game"; // diese Kästen gibt es nur einmal, sie ziehen mit um
-  $(at + "Round").append($("roundBox")); $(at + "Score").append($("scoreBox")); $(at + "Timer").append($("timerBox")); $(at + "React").append($("reactBox"));
+  $(at + "Round").append($("roundBox")); $(at + "Score").append($("scoreBox")); $(at + "Timer").append($("timerBox")); $(at + "React").append($("reactBox")); $(at + "Pair").append($("pairBox"));
   scrollTo(0, 0);
 }
 function render() {
   if (!state) return;
-  renderScore(); renderTimer();
+  renderScore(); renderTimer(); renderPair();
   if (online && waiting(state)) { document.body.classList.remove("dark"); show("wait"); renderWait(); return; }
   show("game");
-  const s = state, chief = isChief(), team = myTeam();
+  const s = state, chief = isChief(), team = myTeam(), two = pairId();
   // Rundenende: alle sehen die restlichen Karten wie sonst nur der Chef. Reine Anzeige, s.revealed bleibt unverändert.
   const over = Boolean(s.winner), seeAll = chief || over;
   document.body.classList.toggle("chief", seeAll);
@@ -518,6 +598,14 @@ function render() {
     }
   }
 
+  // Zu zweit: groß anzeigen, wer das Gerät jetzt hat
+  const turnFor = two && !s.winner && !(chief && s.clue) ? `${s.clue || chief ? "Jetzt" : "Gleich"} ist ${activeName()} dran` : "";
+  $("pairTurn").hidden = !turnFor;
+  if ($("pairTurn").textContent !== turnFor) {
+    $("pairTurn").textContent = turnFor;
+    $("pairTurn").classList.remove("new"); void $("pairTurn").offsetWidth; $("pairTurn").classList.add("new");
+  }
+
   // Brett (nur gerade aufgedeckte Karten drehen sich)
   const fresh = (i) => shown.id === s.id && !shown.open[i];
   const canGuess = !s.winner && !chief && s.clue && s.turn === team;
@@ -541,7 +629,8 @@ function render() {
       if (selected !== i) { selected = i; render(); toast("Nochmal tippen zum Aufdecken"); return; }
       selected = -1;
       // Endet damit die Runde, erst die Datenbank abwarten: sonst lägen bei einem verworfenen Zug kurz alle Karten offen.
-      const reveal = (cur) => applyReveal(cur, i, team, me.name);
+      const id = activeId(), name = activeName();
+      const reveal = (cur) => applyReveal(cur, i, team, name, id);
       act(reveal, !reveal(state).winner);
     });
     $("board").append(b);
@@ -551,7 +640,8 @@ function render() {
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
   $("endTurnBtn").hidden = !canGuess;
-  $("takeChiefBtn").hidden = !(online && !s.winner && !chief && !hasChief(s, team));
+  $("takeChiefBtn").hidden = !(online && !s.winner && !chief && !hasChief(s, team) && (!two || pairMayLead(s, myId, two)));
+  $("takeChiefBtn").textContent = two ? "Beide Chefs übernehmen" : "Chef übernehmen";
   $("takeChiefText").hidden = $("takeChiefBtn").hidden || s.turn === team && !s.clue; // sonst steht es schon oben
   $("takeChiefText").textContent = chiefText(s, team);
 
@@ -562,7 +652,9 @@ function render() {
   const cb = document.querySelector("#roleSeg [data-role=chief]");
   cb.textContent = taken ? `Chef ist ${chiefOf(s, team).name}` : "Chef (gibt Hinweise)";
   cb.setAttribute("aria-disabled", taken);
-  $("teamSeg").hidden = $("toWaitBtn").hidden = document.querySelector("#game .invite-btn").hidden = !online;
+  $("roleSeg").hidden = Boolean(two); $("roleTitle").textContent = two ? "Eure Rollen" : "Deine Rolle";
+  $("teamSeg").hidden = !online || Boolean(two);
+  $("toWaitBtn").hidden = document.querySelector("#game .invite-btn").hidden = !online;
 
   // Spieler
   $("players").replaceChildren(...Object.entries(s.players).filter(([, p]) => here(p)).map(([id, p]) => {
@@ -603,7 +695,7 @@ function renderScore() {
   $("scoreReset").hidden = !s.rounds;
   $("scoreList").replaceChildren(...rows.map((x) => {
     const li = make("li", best && x.points === best ? "best" : ""), who = make("span", "score-name", x.name);
-    if (x.id === myId) who.append(make("em", "", "Du"));
+    if (tagOf(x.id)) who.append(make("em", "", tagOf(x.id)));
     li.append(make("i", "", `${rows.findIndex((y) => y.points === x.points) + 1}.`), who);
     if (x.won) li.append(make("em", "plus", "+1"));
     li.append(make("b", "", `${x.points} ${x.points === 1 ? "Punkt" : "Punkte"}`));
@@ -690,23 +782,23 @@ function missing(s) {
   return list;
 }
 function renderWait() {
-  const s = state, team = myTeam(), chief = isChief(), free = teamless(s), lack = missing(s);
+  const s = state, team = myTeam(), chief = isChief(), two = pairId(), free = teamless(s), lack = missing(s);
   $("waitTitle").textContent = "Warteraum";
-  $("waitLead").textContent = !team ? `Hallo ${me.name}! Such dir ein Team aus.`
+  $("waitLead").textContent = two ? pairText(s) : !team ? `Hallo ${me.name}! Such dir ein Team aus.`
     : chief ? `Du bist Chef von Team ${TEAM[team]} und gibst die Hinweise.` : `Du bist Spion im Team ${TEAM[team]} und rätst mit.`;
 
   for (const t of ["red", "green"]) {
-    const box = $(t === "red" ? "waitRed" : "waitGreen"), holder = chiefOf(s, t), mine = team === t;
-    const person = (p, id) => { const e = make("span", "who", p.name); if (id === myId) e.append(make("em", "", "Du")); return e; };
+    const box = $(t === "red" ? "waitRed" : "waitGreen"), holder = chiefOf(s, t), mine = Boolean(two) || team === t;
+    const person = (p, id) => { const e = make("span", "who", p.name); if (tagOf(id)) e.append(make("em", "", tagOf(id))); return e; };
     const button = (role, text) => { const b = make("button", "btn", text); b.type = "button"; b.dataset.seat = role; b.dataset.side = t; return b; };
     const seat = make("div", "seat" + (hasChief(s, t) ? " filled" : ""));
     seat.append(make("b", "seat-title", "Chef"));
     if (hasChief(s, t)) seat.append(person(holder, s.chiefs[t]));
-    else seat.append(make("span", "who empty", holder ? `${holder.name} ist gerade weg` : "noch frei"), button("chief", "Chef werden"));
+    else seat.append(make("span", "who empty", holder ? `${holder.name} ist gerade weg` : "noch frei"), ...(two ? [] : [button("chief", "Chef werden")]));
     const spies = Object.entries(s.players).filter(([id, p]) => here(p) && p.team === t && s.chiefs[t] !== id);
     const list = make("div", "seat" + (spies.length ? " filled" : ""));
     list.append(make("b", "seat-title", "Spione"), ...(spies.length ? spies.map(([id, p]) => person(p, id)) : [make("span", "who empty", "noch niemand")]));
-    if (!mine || chief) list.append(button("agent", "Spion werden"));
+    if (!two && (!mine || chief)) list.append(button("agent", "Spion werden"));
     const n = spies.length + hasChief(s, t);
     const h = make("h2", "", TEAM[t]); h.append(make("small", "", `${n} dabei`));
     box.classList.toggle("mine", mine);
@@ -722,6 +814,73 @@ $("waitTeams").addEventListener("click", (e) => {
   const b = e.target.closest("[data-seat]"); if (b) takeSeat(b.dataset.side, b.dataset.seat);
 });
 
+/* ---------- Zwei Personen an diesem Gerät ---------- */
+const NO_MIX = "Beide Spione oder beide Chefs, nur gemischt geht nicht.";
+const tagOf = (id) => (pairId() ? (id === myId || id === pairId() ? "Hier" : "") : id === myId ? "Du" : "");
+let pairOpen = false;
+function renderPair() {
+  const two = pairId(), s = state, blocked = online && !two && !mayAdd(s, myId);
+  if (two || blocked) pairOpen = false;
+  $("pairBox").hidden = !online;
+  $("pairOn").hidden = !two; $("pairForm").hidden = !pairOpen;
+  $("pairOpen").hidden = Boolean(two) || blocked || pairOpen;
+  $("pairHint").hidden = !two && !blocked && !pairOpen;
+  const lead = two && pairLeads(s), free = two && pairMayLead(s, myId, two);
+  $("pairHint").textContent = blocked ? "Eine zweite Person an diesem Gerät geht gerade nicht: Du siehst als Chef die Lösung, und der andere Chef-Platz ist besetzt."
+    : lead ? `Ihr gebt beide die Hinweise und seht dieselbe Lösung. ${NO_MIX}`
+    : two ? `Das Gerät wechselt von selbst zu der Person, deren Team dran ist. ${NO_MIX}${free ? "" : " Für zwei Chefs müssen beide Chef-Plätze frei sein."}`
+    : `Ihr spielt in verschiedenen Teams. ${NO_MIX} Punkte und Titel zählen für jeden einzeln.`;
+  if (!two) return;
+  $("pairList").replaceChildren(...[myId, two].map((id) => {
+    const li = make("li"), dot = make("span", `dot ${s.players[id].team}`);
+    li.append(dot, make("b", "", s.players[id].name), make("span", "", `${lead ? "Chef" : "Spion"} · ${TEAM[s.players[id].team]}`)); return li;
+  }));
+  $("pairRole").hidden = !lead && !free;
+  $("pairRole").textContent = lead ? "Beide Spione werden" : "Beide Chefs werden";
+  $("pairOut").textContent = `${s.players[two].name} abmelden`;
+}
+$("pairOpen").addEventListener("click", () => { pairOpen = true; renderPair(); $("pairName").focus(); });
+$("pairCancel").addEventListener("click", () => { pairOpen = false; renderPair(); });
+$("pairForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("pairName").value.trim().slice(0, 20);
+  if (!name || !state || pairId()) return;
+  if (name.toLowerCase() === me.name.toLowerCase()) { toast("Bitte zwei verschiedene Namen nehmen, sonst verwechselt man euch."); return; }
+  if (isChief()) {
+    const there = other(myTeam()), taken = hasChief(state, there);
+    if (taken && waiting(state) && !(await confirmBox(`${NO_MIX} Team ${TEAM[there]} hat schon einen Chef, deshalb gibst du deinen Platz ab und ihr seid beide Spione. ${name} dazuholen?`))) return;
+    if (!taken && !(await confirmBox(`${NO_MIX} ${name} wird Chef von Team ${TEAM[there]} und sieht wie du die Lösung. ${name} dazuholen?`))) return;
+  }
+  document.activeElement.blur();
+  // Gleicher Name am selben Gerät = gleiche Person, so behält sie ihre Punkte.
+  const add = { id: `${myId}_${reactKey(name.toLowerCase()).slice(1)}`, name };
+  try {
+    await backend.presence(room, add.id, true);
+    const s = await backend.transact(room, (cur) => applyAddSecond(cur, myId, add), false);
+    if (pairOf(s, myId) === add.id) { $("pairName").value = ""; toast(pairText(s)); if (rooms) rooms.touch(room); }
+    else { await backend.presence(room, add.id, false); toast("Das geht gerade nicht."); }
+  } catch (err) { dbError(err); }
+});
+async function pairRole(role) {
+  if (!pairId()) return;
+  const ask = role === "chief" ? "Als Chefs seht ihr beide, welche Karte wem gehört. Beide Chefs werden?" : "Ihr seid beide Chefs. Danach brauchen beide Teams einen neuen. Beide Spione werden?";
+  if (!waiting(state) && !(await confirmBox(ask))) return;
+  try {
+    const s = await backend.transact(room, (cur) => applyPairRole(cur, myId, role), false);
+    if (role === "chief" && pairOf(s, myId) && !pairLeads(s)) toast("Ein Chef-Platz ist inzwischen besetzt.");
+  } catch (err) { dbError(err); }
+}
+$("pairRole").addEventListener("click", () => pairRole(pairLeads(state) ? "agent" : "chief"));
+$("pairSwap").addEventListener("click", () => { selected = -1; act((cur) => applySwap(cur, myId), false); });
+$("pairOut").addEventListener("click", async () => {
+  const two = pairId(); if (!two) return;
+  if (!(await confirmBox(`${state.players[two].name} vom Gerät abmelden? Die Punkte bleiben im Raum stehen.`))) return;
+  try {
+    await backend.transact(room, (cur) => (pairOf(cur, myId) === two ? applyLeave(cur, two) : cur), false);
+    await backend.presence(room, two, false);
+  } catch (err) { dbError(err); }
+});
+
 /* ---------- Eingaben ---------- */
 $("clueForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -730,9 +889,10 @@ $("clueForm").addEventListener("submit", (e) => {
   if (!word) return;
   if (state && state.words.some((w, i) => !state.revealed[i] && w.toLowerCase() === word.toLowerCase())) { toast("Das Wort liegt auf dem Brett – nicht erlaubt!"); return; }
   $("clueWord").value = "";
-  act((cur) => applyClue(cur, myTeam(), word, num, me.name));
+  const team = myTeam(), name = activeName(), id = activeId();
+  act((cur) => applyClue(cur, team, word, num, name, id));
 });
-$("endTurnBtn").addEventListener("click", () => act((cur) => applyEndTurn(cur, myTeam(), me.name)));
+$("endTurnBtn").addEventListener("click", () => { const team = myTeam(), name = activeName(); act((cur) => applyEndTurn(cur, team, name)); });
 
 const LEAVE_CHIEF = "Du bist gerade Chef und kennst die Karten. Danach braucht dein Team einen neuen Chef. Trotzdem wechseln?";
 $("teamSeg").addEventListener("click", async (e) => {
@@ -742,6 +902,7 @@ $("teamSeg").addEventListener("click", async (e) => {
 });
 async function becomeChief() {
   const team = myTeam();
+  if (pairId()) { pairRole("chief"); return; }
   if (online && hasChief(state, team)) { toast(`${chiefOf(state, team).name} ist schon Chef. Pro Team gibt es nur einen.`); return; }
   if (!(await confirmBox("Als Chef siehst du, welche Karte wem gehört. Chef werden?"))) return;
   if (online) takeSeat(team, "chief"); else { me.chief = true; selected = -1; render(); }
@@ -806,9 +967,9 @@ $("toWaitBtn").addEventListener("click", async () => {
   act((cur) => (cur && cur.id === seen ? { ...cur, phase: "lobby", pick: null } : cur));
 });
 document.querySelectorAll(".leave-btn").forEach((b) => b.addEventListener("click", async () => {
-  if (online && state && !waiting(state) && isChief() && !state.winner && !(await confirmBox("Du bist Chef. Wenn du gehst, braucht dein Team einen neuen. Raum verlassen?"))) return;
+  if (online && state && !waiting(state) && isChief() && !state.winner && !(await confirmBox(pairId() ? "Ihr seid beide Chefs. Wenn ihr geht, brauchen beide Teams einen neuen. Raum verlassen?" : "Du bist Chef. Wenn du gehst, braucht dein Team einen neuen. Raum verlassen?"))) return;
   leaving = true;
-  goodbye(online && room ? backend.transact(room, (cur) => applyLeave(cur, myId), false).then(() => backend.presence(room, myId, false)) : null);
+  goodbye(online && room ? backend.transact(room, (cur) => applyLeave(cur, myId), false).then(() => presence(false)) : null);
 }));
 document.querySelectorAll(".help-btn").forEach((b) => b.addEventListener("click", () => $("helpDlg").showModal()));
 

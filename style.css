@@ -227,6 +227,22 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .take-chief { flex: 1 1 100%; margin: 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
 #roleSeg [aria-disabled=true] { opacity: .75; border-style: dashed; cursor: default; overflow-wrap: anywhere; }
 
+/* Zwei Personen an einem Gerät. .pair hat kein eigenes zoom, die Umgebung vergrößert schon. */
+.pair { margin-top: 12px; }
+.pair .btn { width: 100%; margin: 0; }
+.wait .pair { background: #fff; color: #1c2250; border-radius: 18px; padding: 12px; }
+.wait .pair .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
+.pair h3 { font: 600 19px/1.2 var(--display); margin: 0 0 8px; }
+.pair p { margin: 10px 0 0; }
+.pair form { display: grid; gap: 10px; }
+.pair-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.pair-btns .btn { padding: 8px 12px; font-size: 16px; overflow-wrap: anywhere; }
+.pair-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.pair-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 7px 12px; border-radius: 12px; background: #eef0ff; }
+.pair-list b { flex: 1; overflow-wrap: anywhere; }
+.pair-turn { width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 4px 18px 5px; border-radius: 14px; background: var(--gold); color: var(--gold-ink); font: 700 27px/1.2 var(--display); overflow-wrap: anywhere; }
+.pair-turn.new { animation: pop .5s; }
+
 /* Timer: Text und Balken ändern sich mit, nicht nur die Farbe */
 .timer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; margin-top: 8px; text-align: left; font-weight: 600; line-height: 1.25; }
 .timer b { font: 700 24px/1.1 var(--display); font-variant-numeric: tabular-nums; }

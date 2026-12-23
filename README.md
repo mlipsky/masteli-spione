@@ -7,6 +7,7 @@ Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum T
 
 **Punkte:** Jeder im Siegerteam bekommt pro gewonnener Runde einen Punkt. Der Stand bleibt im Raum, bis jemand auf „Punkte zurücksetzen“ tippt.
 **Timer:** Im Warteraum oder im Spiel einschaltbar (1, 2 oder 3 Minuten oder eine eigene Zeit von 10 Sekunden bis 30 Minuten, je Hinweis und je Raten), sonst aus. Ist die Ratezeit um, ist das andere Team dran, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt beim Team.
+**Zu zweit an einem Gerät:** Im Warteraum oder im Spiel auf „Zweite Person an diesem Gerät“ tippen. Beide spielen in verschiedenen Teams, das Gerät spielt immer für das Team am Zug. Beide sind Spione oder beide Chefs. Gemischt geht nicht, weil der Spion sonst die Lösung sieht. Punkte und Titel zählen einzeln.
 **Einladen:** Im Warteraum per WhatsApp oder QR-Code. Der Link (`?raum=…`) führt direkt in den Raum, nur der Name fehlt noch. Der QR-Code entsteht im Browser (`qr.js`).
 **Reaktionen:** Ein Emoji fliegt bei allen über den Schirm, beim Chef nur neben dem Brett vorbei. Pro Gerät eines alle 1,5 Sekunden.
 **Titel:** Am Rundenende, z. B. „Meisterspion“ für die meisten Treffer. Sie gelten nur für die Runde und ändern den Punktestand nicht.
