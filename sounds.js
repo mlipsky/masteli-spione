@@ -44,6 +44,10 @@ export const SOUNDS = {
     tone(ctx, out, { at, freq: 311, to: 78, dur: 1.1, vol: 0.28, type: "sawtooth" });
     tone(ctx, out, { at, freq: 220, to: 55, dur: 1.1, vol: 0.28, type: "sawtooth" });
   },
+  time(ctx, out, at) { // Zeit um: zwei ruhige Glockenschläge
+    bell(ctx, out, at, 784, 0.9, 0.28);
+    bell(ctx, out, at + 0.45, 587.3, 1.3, 0.28);
+  },
   win(ctx, out, at) { // Anfang von „Jingle Bells“ (1857, gemeinfrei)
     const E = 1318.5, G = 1568, C = 1046.5, D = 1174.7, b = 0.17;
     [[0, E], [1, E], [2, E], [4, E], [5, E], [6, E], [8, E], [9, G], [10, C], [11.5, D], [12, E]]
@@ -132,5 +136,5 @@ export function createSounds(button, store) {
     paint();
   });
   paint();
-  return { update(prev, next) { play(track(prev, next)); } };
+  return { update(prev, next) { play(track(prev, next)); }, ring() { play([["time", 0]]); } };
 }
