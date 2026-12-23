@@ -6,7 +6,7 @@ Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams (Glühwein & Tan
 Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum Team wählen, pro Team wird einer Chef → „Runde starten“. Alle im selben Raum sehen dasselbe Brett. Ist ein Chef gerade nicht da, kann jemand aus seinem Team übernehmen. Wer später kommt, landet direkt in der laufenden Runde.
 
 **Punkte:** Jeder im Siegerteam bekommt pro gewonnener Runde einen Punkt. Der Stand bleibt im Raum, bis jemand auf „Punkte zurücksetzen“ tippt.
-**Timer:** Im Warteraum oder im Spiel einschaltbar (1, 2 oder 3 Minuten je Hinweis und je Raten), sonst aus. Ist die Ratezeit um, ist das andere Team dran, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt beim Team.
+**Timer:** Im Warteraum oder im Spiel einschaltbar (1, 2 oder 3 Minuten oder eine eigene Zeit von 10 Sekunden bis 30 Minuten, je Hinweis und je Raten), sonst aus. Ist die Ratezeit um, ist das andere Team dran, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt beim Team.
 
 ## Einrichten (einmalig)
 1. **GitHub Pages:** Repo → Settings → Pages → Source: *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.

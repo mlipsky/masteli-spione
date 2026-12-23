@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -149,6 +149,11 @@
       <div class="panel" id="gameTimer"><div id="timerBox">
         <h2>Timer</h2>
         <div class="seg" id="timerSeg" role="group" aria-label="Timer"></div>
+        <form id="timerForm" class="timer-form" novalidate hidden>
+          <label>Minuten <input id="timerMin" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+          <label>Sekunden <input id="timerSec" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+          <button class="btn primary" type="submit">Zeit einstellen</button>
+        </form>
         <p class="small" id="timerHint"></p>
       </div></div>
 
@@ -213,6 +218,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>
