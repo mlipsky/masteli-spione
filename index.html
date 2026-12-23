@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -64,6 +64,28 @@
         <section id="waitGreen" class="team green" aria-label="Team Tanne"></section>
       </div>
       <p id="waitFree" class="wait-free" hidden></p>
+      <div id="waitPair"><div id="pairBox" class="pair" hidden>
+        <div id="pairOn" hidden>
+          <h3>Zu zweit an diesem Gerät</h3>
+          <ul id="pairList" class="pair-list"></ul>
+          <div class="pair-btns">
+            <button class="btn" id="pairRole" type="button"></button>
+            <button class="btn" id="pairSwap" type="button">Teams tauschen</button>
+            <button class="btn" id="pairOut" type="button"></button>
+          </div>
+        </div>
+        <button class="btn" id="pairOpen" type="button">Zweite Person an diesem Gerät</button>
+        <form id="pairForm" hidden>
+          <label>Name der zweiten Person
+            <input id="pairName" maxlength="20" autocomplete="off" required placeholder="z. B. Onkel Bernd">
+          </label>
+          <div class="pair-btns">
+            <button class="btn primary" type="submit">Dazuholen</button>
+            <button class="btn" id="pairCancel" type="button">Abbrechen</button>
+          </div>
+        </form>
+        <p id="pairHint" class="small" hidden></p>
+      </div></div>
     </div>
     <div class="wait-start">
       <p id="startHint" aria-live="polite"></p>
@@ -100,6 +122,7 @@
     </header>
 
     <section class="status" id="status" aria-live="polite">
+      <div id="pairTurn" class="pair-turn" hidden></div>
       <div id="turnText" class="turn"></div>
       <div id="clueText" class="clue"></div>
       <div id="timer" class="timer" role="timer" aria-live="off" hidden>
@@ -136,7 +159,7 @@
       </div>
 
       <div class="panel">
-        <h2>Deine Rolle</h2>
+        <h2 id="roleTitle">Deine Rolle</h2>
         <div class="seg" id="teamSeg">
           <button type="button" data-team="red">Team Glühwein</button>
           <button type="button" data-team="green">Team Tanne</button>
@@ -146,6 +169,7 @@
           <button type="button" data-role="chief">Chef (gibt Hinweise)</button>
         </div>
         <ul id="players" class="players"></ul>
+        <div id="gamePair"></div>
       </div>
 
       <div class="panel" id="gameScore"><div id="scoreBox">
@@ -204,6 +228,7 @@
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
       <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
       <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
+      <li>Zwei Leute an <b>einem Gerät</b>? Im Warteraum auf „Zweite Person an diesem Gerät“ tippen. Ihr spielt gegeneinander: beide als Spione oder beide als Chefs.</li>
       <li>Mit den <b>Emojis</b> 👏 😱 🤦 schickst du allen eine Reaktion. Nach jeder Runde gibt es <b>Titel</b>, zum Beispiel „Meisterspion“.</li>
     </ol>
     <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
@@ -252,6 +277,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=10"></script>
+  <script type="module" src="app.js?v=11"></script>
 </body>
 </html>
