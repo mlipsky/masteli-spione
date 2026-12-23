@@ -230,6 +230,11 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 /* Zwei Personen an einem Gerät. .pair hat kein eigenes zoom, die Umgebung vergrößert schon. */
 .pair { margin-top: 12px; }
 .pair .btn { width: 100%; margin: 0; }
+#twoSeg { margin: 0; }
+#twoSeg button { min-height: 50px; padding: 4px; font-size: 17px; }
+#twoSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
+#twoSeg .on::before { content: "✓ "; }
+#name2Label .small { font-weight: 400; }
 .wait .pair { background: #fff; color: #1c2250; border-radius: 18px; padding: 12px; }
 .wait .pair .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
 .pair h3 { font: 600 19px/1.2 var(--display); margin: 0 0 8px; }

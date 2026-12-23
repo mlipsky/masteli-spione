@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -26,13 +26,18 @@
       <p class="lead">Maslo · Steffens · Lipsky – zwei Teams, 25 Wörter, ein Hinweis pro Zug.</p>
       <form id="joinForm" class="form">
         <p id="inviteNote" class="invite-note" hidden></p>
-        <label>Dein Name
+        <div class="seg" id="twoSeg" role="group" aria-label="Wie viele spielen an diesem Gerät?" hidden><button type="button" data-two="0">Ein Spieler</button><button type="button" data-two="1">Zwei Spieler</button></div>
+        <label><span id="nameLabel">Dein Name</span>
           <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga">
+        </label>
+        <label id="name2Label" hidden>Zweite Person
+          <input id="name2Input" maxlength="20" autocomplete="off" required disabled placeholder="z. B. Onkel Bernd">
+          <span class="small">Ihr kommt in verschiedene Teams. Tauschen könnt ihr im Warteraum.</span>
         </label>
         <label>Raum
           <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
         </label>
-        <button class="btn primary" type="submit">Mitspielen</button>
+        <button class="btn primary" id="joinBtn" type="submit">Mitspielen</button>
         <div class="size-pick" role="group" aria-label="Schriftgröße">
           <span>Schriftgröße</span>
           <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
@@ -228,7 +233,7 @@
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
       <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
       <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
-      <li>Zwei Leute an <b>einem Gerät</b>? Im Warteraum auf „Zweite Person an diesem Gerät“ tippen. Ihr spielt gegeneinander: beide als Spione oder beide als Chefs.</li>
+      <li>Zwei Leute an <b>einem Gerät</b>? Gleich beim Anmelden „Zwei Spieler“ wählen oder im Warteraum auf „Zweite Person an diesem Gerät“ tippen. Ihr spielt gegeneinander: beide als Spione oder beide als Chefs.</li>
       <li>Mit den <b>Emojis</b> 👏 😱 🤦 schickst du allen eine Reaktion. Nach jeder Runde gibt es <b>Titel</b>, zum Beispiel „Meisterspion“.</li>
     </ol>
     <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
@@ -277,6 +282,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>
