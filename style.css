@@ -117,6 +117,16 @@ body { background: #161f5c; }
 .logo { width: 118px; height: 118px; background-image: url(img/schneemann.svg); filter: drop-shadow(0 6px 0 #0003); }
 h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 600; text-shadow: 0 2px 0 #3a1f6b; }
 .form { background: #fff; color: #1c2250; padding: 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; }
+.rooms { background: #fff; color: #1c2250; padding: 16px 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; margin-top: 14px; text-align: left; }
+.rooms h2 { font-size: 21px; line-height: 1.2; margin: 0 0 8px; }
+.rooms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rooms li { display: flex; gap: 8px; }
+.rooms li button { min-height: 48px; border-radius: 12px; font: 600 16px/1.25 var(--body); cursor: pointer; }
+.room-go { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 10px; padding: 6px 14px; border: 2px solid var(--field-line); background: #eef0ff; color: inherit; text-align: left; }
+.room-go b { font-size: 17px; overflow-wrap: anywhere; } .room-go span { font-weight: 400; font-size: 14px; }
+.room-del { flex: none; padding: 6px 12px; border: 2px solid var(--red-t); background: #fff; color: var(--red-t); }
+.admin-link { min-height: 44px; margin-top: 6px; padding: 6px 16px; border: 0; border-radius: 12px; background: #1c2250d9; color: #fff; font: 600 14px var(--body); text-decoration: underline; cursor: pointer; }
+#adminRules { font: 13px/1.4 monospace; margin-bottom: 10px; } #adminSetup { margin-bottom: 14px; } #adminDlg .row { flex-wrap: wrap; }
 .note { background: #1c2250d9; border-radius: 12px; padding: 8px 12px; }
 .pill { box-shadow: inset 0 -4px 0 #0003; }
 .status { margin: 10px 0; padding: 10px 14px 12px; border-radius: 18px; background: #1a1f5ecc; }
@@ -153,7 +163,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn { zoom: var(--s); }
+.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -218,6 +228,8 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
   .lobby-card { width: min(1080px, 100%); display: grid; grid-template-columns: 1fr 420px; column-gap: 6vw; align-items: center; }
   .lobby-card > * { grid-column: 1; }
   .form { grid-column: 2; grid-row: 1 / span 4; padding: 26px; }
+  .lobby-card:has(> .rooms:not([hidden])) .form { align-self: end; }
+  .lobby-card > .rooms { grid-column: 2; grid-row: 5 / span 2; align-self: start; max-height: 40vh; overflow: auto; } .lobby-card > .admin-link { justify-self: center; }
   .logo { width: min(260px, 32vh); height: min(260px, 32vh); align-self: end; }
   h1 { font-size: 104px; } h1 span { font-size: 38px; }
   .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }

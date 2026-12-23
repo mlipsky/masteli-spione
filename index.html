@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -37,7 +37,12 @@
           <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
         </div>
       </form>
+      <section id="roomBox" class="rooms" aria-labelledby="roomTitle" hidden>
+        <h2 id="roomTitle">Offene Räume</h2>
+        <ul id="roomList"></ul>
+      </section>
       <p id="modeNote" class="note"></p>
+      <button id="adminBtn" class="admin-link" type="button" hidden>Admin</button>
     </div>
   </main>
 
@@ -163,6 +168,21 @@
     <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
   </dialog>
 
+  <dialog id="adminDlg">
+    <h2>Räume verwalten</h2>
+    <p id="adminText" aria-live="polite"></p>
+    <div id="adminSetup" hidden>
+      <p><b>Max, das ist dein Konto?</b> Dann kopiere diese Regeln und füge sie in Firebase unter „Realtime Database → Regeln“ ein. Deine Benutzer-ID steht schon drin.</p>
+      <textarea id="adminRules" rows="5" readonly aria-label="Datenbank-Regeln"></textarea>
+      <button class="btn primary" id="adminCopy" type="button">Regeln kopieren</button>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="adminClose" type="button">Schließen</button>
+      <button class="btn ghost" id="adminOut" type="button" hidden>Abmelden</button>
+      <button class="btn primary" id="adminIn" type="button">Mit Google anmelden</button>
+    </div>
+  </dialog>
+
   <dialog id="confirmDlg">
     <p id="confirmText"></p>
     <div class="row">
@@ -173,6 +193,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

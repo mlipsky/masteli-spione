@@ -11,6 +11,14 @@ Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum T
 
 Ohne Firebase läuft das Spiel im Einzelgerät-Modus (alle an einem Bildschirm, z. B. per Bildschirmfreigabe).
 
+## Räume verwalten (nur Admin)
+Die Startseite zeigt allen die Räume der letzten 7 Tage (nur Name und letzte Aktivität). Löschen kann nur das Google-Konto, dessen Benutzer-ID in den Datenbank-Regeln steht:
+1. Firebase → *Authentication* → Anmeldemethode *Google* aktivieren, unter *Einstellungen → Autorisierte Domains* `mlipsky.github.io` hinzufügen.
+2. Im Spiel auf der Startseite *Admin* → *Mit Google anmelden* → *Regeln kopieren* (die eigene Benutzer-ID ist schon eingesetzt).
+3. Firebase → *Realtime Database → Regeln*: alten Text durch den kopierten ersetzen und veröffentlichen. Dann das Spiel neu laden.
+
+Ohne diese Schritte läuft das Spiel normal, nur ohne Raumliste. `database.rules.json` ist die Vorlage mit dem Platzhalter `ADMIN-BENUTZER-ID`.
+
 ## Anpassen
 - Wörter und Themengebiete: `words.js` (danach in `app.js` beim Import das `?v=` um eins erhöhen)
 - Farben & Look: `style.css`, Bilder in `img/` (nach Änderungen in `index.html` das `?v=` bei `style.css` und `app.js` erhöhen)
