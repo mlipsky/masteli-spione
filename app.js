@@ -123,7 +123,7 @@ $("joinForm").addEventListener("submit", async (e) => {
   store.set("msl-name", me.name); store.set("msl-room", room);
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
-  $("lobby").hidden = true; $("game").hidden = false; $("roomLabel").textContent = "Raum " + room;
+  $("lobby").hidden = true; $("game").hidden = false; scrollTo(0, 0); $("roomLabel").textContent = "Raum " + room;
   savePlayer();
   setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
   backend.subscribe(room, (s) => {
@@ -173,13 +173,24 @@ function act(fn) { if (backend && room) backend.transact(room, fn).catch(dbError
 const myTeam = () => (online ? me.team : state ? state.turn : me.team);
 
 /* ---------- Darstellung ---------- */
-const ICONS = {
-  red: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 4h11l-1 13a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#fff"/><path d="M17 7h2a2 2 0 0 1 0 4h-2" stroke="#fff" stroke-width="2" fill="none"/></svg>',
-  green: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2l6 9h-3l4 7H5l4-7H6z" fill="#fff"/><rect x="11" y="18" width="2" height="4" fill="#fff"/></svg>',
-  neutral: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="16" r="6" fill="#fff" stroke="#8a9590"/><circle cx="12" cy="7" r="4" fill="#fff" stroke="#8a9590"/></svg>',
-  coal: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 15l3-7 6-2 6 4 1 7-7 3-7-2z" fill="#555"/></svg>'
-};
+// Lange Wörter an einer Silbenfuge nahe der Mitte umbrechen, damit sie auf dem iPhone groß genug bleiben.
+const SPLITS = ["Heilig-abend", "Mittel-alter", "Lichter-kette", "Wasch-maschine", "Meer-jungfrau", "Haus-aufgabe", "Dino-saurier", "See-pferdchen", "Beton-mischer", "Rot-käppchen"];
+function splitWord(w) {
+  const known = SPLITS.find((x) => x.replace("-", "") === w);
+  if (known) return known.replace("-", "-\n");
+  if (w.length < 11 || /[\s-]/.test(w)) return w;
+  let best = 0, score = -Infinity;
+  for (const m of w.matchAll(/[^aeiouyäöü]+(?=[aeiouyäöü])/gi)) {
+    if (!m.index) continue;
+    const onset = m[0].match(/(sch[lmnrw]?|str?|sp[rl]?|ch|ck|ph|kn|qu|[bfgkp][lr]|[dt]r|.)$/i)[0];
+    const at = m.index + m[0].length - onset.length;
+    const v = m[0].length * 1.5 - Math.abs(at - w.length / 2);
+    if (at > 2 && w.length - at > 2 && v >= score) { score = v; best = at; }
+  }
+  return best ? w.slice(0, best) + "-\n" + w.slice(best) : w;
+}
 
+let shown = { id: null, open: [] };
 function render() {
   if (!state) return;
   const s = state, chief = me.role === "chief", team = myTeam();
@@ -204,7 +215,8 @@ function render() {
     } else c.textContent = `Warten auf den Hinweis vom Chef des Teams ${TEAM[s.turn]} …`;
   }
 
-  // Brett
+  // Brett (nur gerade aufgedeckte Karten drehen sich)
+  const fresh = (i) => shown.id === s.id && !shown.open[i];
   const canGuess = !s.winner && !chief && s.clue && s.turn === team;
   $("board").innerHTML = "";
   s.words.forEach((w, i) => {
@@ -212,9 +224,11 @@ function render() {
     const open = s.revealed[i];
     b.type = "button"; b.className = "card";
     if (open || chief) b.classList.add("k-" + s.key[i]);
-    if (open) { b.classList.add("revealed"); b.insertAdjacentHTML("beforeend", ICONS[s.key[i]]); }
+    if (open) { b.classList.add("revealed"); if (fresh(i)) b.classList.add("fresh"); }
+    if (open || chief) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
     if (i === selected && !open) b.classList.add("selected");
-    const t = document.createElement("span"); t.textContent = w; b.prepend(t);
+    const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
+    b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map((x) => x.length)));
     b.setAttribute("aria-label", w + (open ? " (aufgedeckt)" : ""));
     b.addEventListener("click", () => {
       if (open) return;
@@ -225,6 +239,7 @@ function render() {
     });
     $("board").append(b);
   });
+  shown = { id: s.id, open: s.revealed };
 
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);

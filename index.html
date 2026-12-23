@@ -5,28 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MaSteLi – Die Weihnachtsspione</title>
   <meta name="description" content="Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams, ein Raster aus 25 Wörtern, ein Hinweis pro Runde.">
-  <meta name="theme-color" content="#0f2a22">
+  <meta name="theme-color" content="#141c56">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
+  <div class="scene" aria-hidden="true"></div>
   <div class="snow" aria-hidden="true"></div>
 
   <!-- Startbildschirm -->
   <main id="lobby" class="lobby">
     <div class="lobby-card">
-      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="56" fill="#17805a"/>
-        <path d="M60 18 L88 62 H74 L94 92 H26 L46 62 H32 Z" fill="#f4f7f6"/>
-        <rect x="54" y="92" width="12" height="12" rx="2" fill="#f4f7f6"/>
-        <circle cx="60" cy="18" r="7" fill="#e8b23a"/>
-        <circle cx="52" cy="58" r="4" fill="#c62839"/><circle cx="70" cy="76" r="4" fill="#c62839"/><circle cx="48" cy="82" r="4" fill="#c62839"/>
-      </svg>
+      <div class="logo" aria-hidden="true"></div>
       <h1>MaSteLi<span>Die Weihnachtsspione</span></h1>
       <p class="lead">Maslo · Steffens · Lipsky – zwei Teams, 25 Wörter, ein Hinweis pro Zug.</p>
       <form id="joinForm" class="form">
@@ -129,6 +124,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
