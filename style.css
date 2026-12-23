@@ -165,6 +165,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 [data-size="2"] .card { --fit: 162; aspect-ratio: 1 / 1.22; } [data-size="2"] .chief .card:not(.revealed) { --fit: 150; }
 [data-size="2"] .board { gap: 4px; } [data-size="2"] .game { padding-left: 5px; padding-right: 5px; }
 [data-size="2"] .card span { padding: 0; }
+[data-size="2"] .card.revealed span { padding-bottom: 6cqi; }
 [data-size="1"] .card.revealed span, [data-size="2"] .card.revealed span { font-size: clamp(9px, calc(var(--fit) * .95cqi / var(--len)), 24cqi); }
 [data-size="1"] .card.revealed .ico, [data-size="2"] .card.revealed .ico { width: 50%; height: 50%; left: 25%; top: 3%; }
 [data-size="1"] .card, [data-size="2"] .card { hyphens: manual; }
@@ -174,6 +175,8 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .card.two.revealed .ico { width: 46%; height: 46%; left: 27%; top: 4%; }
 .lead { text-shadow: 0 1px 3px #1c2250, 0 0 10px #1c2250; }
 @media (max-width: 600px) { .brand { line-height: 1.05; } .brand small { display: block; margin: 0; font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } .top .btn { padding: 8px 12px; } }
+
+@media (min-width: 700px) { [data-size="0"] .chief .card.two:not(.revealed) span { font-size: min(calc(var(--fit) * 1cqi / var(--len)), 16cqi); padding-bottom: 28cqi; } }
 
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
 @media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
@@ -201,7 +204,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
   [data-size] .card.revealed span { padding-bottom: 5cqh; font-size: clamp(9px, calc(var(--fit) * .9cqi / var(--len)), min(17cqi, 24cqh)); }
   .chief .card:not(.revealed) .ico { width: 50%; left: 25%; height: 38%; }
   .chief .card:not(.revealed) span { padding-bottom: 36cqh; }
-  .chief .card.two:not(.revealed) span { font-size: min(calc(var(--fit) * 1cqi / var(--len)), 23cqh); padding-bottom: 38cqh; }
+  [data-size] .chief .card.two:not(.revealed) span { font-size: min(calc(var(--fit) * 1cqi / var(--len)), 23cqh); padding-bottom: 38cqh; }
   .chief .card.two:not(.revealed) .ico { height: 32%; }
   [data-size] .card.two.revealed .ico { height: 42%; }
   [data-size] .card.two.revealed span { font-size: min(calc(var(--fit) * .9cqi / var(--len)), 20cqh); padding-bottom: 4cqh; }
