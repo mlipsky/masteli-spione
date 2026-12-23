@@ -147,6 +147,12 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .chief .card.k-green:not(.revealed) { --zig: linear-gradient(135deg, #4f9fb777 25%, #fff0 25%) 0 0 / 14px 14px, linear-gradient(225deg, #4f9fb777 25%, #fff0 25%) 0 0 / 14px 14px; background: var(--zig), #a9dbe8; box-shadow: inset 0 0 0 5px var(--green); }
 .chief .card.k-coal:not(.revealed) { color: #fff; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px var(--gold); }
 .chief .card::before { display: none; }
+/* Rundenende: im Spiel aufgedeckte Karten kräftig und mit Haken, die übrigen hell wie in der Chef-Ansicht */
+.over .card { cursor: default; }
+.board.over .card.revealed { filter: none; }
+.board.over .card.revealed span { text-decoration: none; }
+.over .card.revealed::after { content: "✓"; position: absolute; z-index: 2; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; font: 700 15px/1 var(--body); }
+.legend { font-size: 15px; }
 .lobby { background: url(img/mond.svg) right 26px top 44px / 72px no-repeat; }
 .top .btn { background: #ffffff2e; }
 .panel .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
@@ -224,6 +230,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
 @media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
 @media (min-width: 1000px) and (min-height: 560px) {
+  .over .card.revealed::after { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 23px; }
   .lobby { align-items: center; padding: 4vh 5vw; background-size: 130px; background-position: right 6vw top 8vh; }
   .lobby-card { width: min(1080px, 100%); display: grid; grid-template-columns: 1fr 420px; column-gap: 6vw; align-items: center; }
   .lobby-card > * { grid-column: 1; }
