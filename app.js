@@ -1,4 +1,5 @@
-import { WORDS } from "./words.js";
+// Das ?v= hochzählen, wenn sich words.js ändert: sonst mischt der Browser kurz alte und neue Dateien.
+import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSounds } from "./sounds.js";
 
@@ -16,21 +17,28 @@ let myId = store.get("msl-id", null);
 if (!myId) { myId = Math.random().toString(36).slice(2, 10); store.set("msl-id", myId); }
 
 /* ---------- Spiellogik (reine Funktionen auf dem Zustand) ---------- */
-function createGame(custom = [], onlyCustom = false) {
-  const base = onlyCustom ? [] : WORDS;
+const ALL_TOPICS = TOPICS.map((t) => t.id);
+// Themen einer Runde; Räume ohne Angabe (älterer Stand) spielen mit allen.
+const topicsOf = (s) => { const ids = ALL_TOPICS.filter((id) => ((s && s.topics) || []).includes(id)); return ids.length ? ids : ALL_TOPICS; };
+const topicText = (ids) => (ids.length === TOPICS.length ? "alle Themen" : TOPICS.filter((t) => ids.includes(t.id)).map((t) => t.name).join(", "));
+
+function createGame(custom = [], onlyCustom = false, topics = ALL_TOPICS, before = null) {
+  const base = onlyCustom ? [] : wordsOf(topics);
   const pool = [...new Set([...custom, ...base].map((w) => w.trim()).filter(Boolean))];
   // Eigene Wörter bevorzugen: bis zu 8 davon garantiert im Raster
   const own = shuffle([...new Set(custom)]).slice(0, onlyCustom ? 25 : 8);
-  const rest = shuffle(pool.filter((w) => !own.includes(w)));
+  // Wörter der vorigen Runde kommen nur dran, wenn die anderen nicht reichen
+  const last = (before && before.words) || [];
+  const rest = shuffle(pool.filter((w) => !own.includes(w))).sort((a, b) => last.includes(a) - last.includes(b));
   const words = shuffle([...own, ...rest].slice(0, 25));
   const start = Math.random() < 0.5 ? "red" : "green";
   const key = shuffle([
     ...Array(9).fill(start), ...Array(8).fill(other(start)), ...Array(7).fill("neutral"), "coal"
   ]);
   return {
-    id: Date.now(), words, key, revealed: Array(25).fill(false), start, turn: start,
+    id: Date.now(), topics, words, key, revealed: Array(25).fill(false), start, turn: start,
     clue: null, guessesLeft: 0, winner: null,
-    log: [{ team: start, text: `Neues Spiel – Team ${TEAM[start]} beginnt.` }]
+    log: [{ team: start, text: `Neues Spiel (${onlyCustom ? "nur eigene Wörter" : topicText(topics)}) – Team ${TEAM[start]} beginnt.` }]
   };
 }
 const left = (s, team) => s.key.filter((k, i) => k === team && !s.revealed[i]).length;
@@ -109,7 +117,7 @@ async function makeBackend() {
 }
 
 /* ---------- UI-Zustand ---------- */
-let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0;
+let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0, topics = ALL_TOPICS;
 
 $("modeNote").textContent = online
   ? "Online-Modus: Alle im selben Raum sehen dasselbe Spielfeld."
@@ -138,7 +146,7 @@ $("joinForm").addEventListener("submit", async (e) => {
     sounds.update(prev, state);
     // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
     if (clueKey(state) !== prevClue) selected = -1;
-    if (state.id !== prevId) { selected = -1; lastLog = state.log.length; }
+    if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); renderTopics(); }
     if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
     render();
     // Nach einem Verbindungsabriss (z. B. iPhone gesperrt) wieder in der Spielerliste anmelden.
@@ -275,14 +283,40 @@ $("roleSeg").addEventListener("click", async (e) => {
   me.role = t.dataset.role; selected = -1; savePlayer();
 });
 
+// Themenwahl: gilt erst mit „Neues Spiel starten“, danach steht sie im Raum und alle sehen dieselbe.
+function renderTopics() {
+  document.querySelectorAll("#topicSeg button").forEach((b) => {
+    const on = topics.includes(b.dataset.topic);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+  $("topicCount").textContent = topics.length ? `${wordsOf(topics).length} von ${WORDS.length} Wörtern im Topf` : "Noch kein Thema gewählt";
+  $("topicAllBtn").textContent = topics.length === TOPICS.length ? "Alle abwählen" : "Alle auswählen";
+}
+$("topicSeg").append(...TOPICS.map((t) => {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.topic = t.id; b.textContent = t.name; return b;
+}));
+$("topicSeg").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  const id = t.dataset.topic;
+  topics = ALL_TOPICS.filter((x) => (x === id ? !topics.includes(x) : topics.includes(x)));
+  renderTopics();
+});
+$("topicAllBtn").addEventListener("click", () => { topics = topics.length === TOPICS.length ? [] : ALL_TOPICS; renderTopics(); });
+$("onlyCustom").addEventListener("change", () => { $("topicBox").hidden = $("onlyCustom").checked; });
+$("topicBox").hidden = $("onlyCustom").checked;
+renderTopics();
+
 $("customWords").value = store.get("msl-custom", "");
 $("newGameBtn").addEventListener("click", async () => {
   const raw = $("customWords").value; store.set("msl-custom", raw);
   const custom = raw.split(/[,;\n]/).map((w) => w.trim()).filter(Boolean).slice(0, 200);
   const only = $("onlyCustom").checked;
   if (only && new Set(custom).size < 25) { toast(`Für „nur eigene Wörter“ braucht ihr mindestens 25 (gerade ${new Set(custom).size}).`); return; }
+  if (!only && !topics.length) { toast("Bitte mindestens ein Themengebiet auswählen."); return; }
   if (state && !state.winner && state.revealed.some(Boolean) && !(await confirmBox("Laufendes Spiel abbrechen und neu mischen?"))) return;
-  const create = () => createGame(custom, only); create.creates = true;
+  // Nur eigene Wörter: die Themenwahl des Raums bleibt für die nächste Runde stehen.
+  const chosen = only ? topicsOf(state) : topics;
+  const create = (cur) => createGame(custom, only, chosen, cur); create.creates = true;
   act(create);
 });
 $("leaveBtn").addEventListener("click", () => location.reload());

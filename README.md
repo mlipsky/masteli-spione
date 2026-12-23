@@ -12,7 +12,7 @@ Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → Team und Rolle
 Ohne Firebase läuft das Spiel im Einzelgerät-Modus (alle an einem Bildschirm, z. B. per Bildschirmfreigabe).
 
 ## Anpassen
-- Wörter: `words.js`
+- Wörter und Themengebiete: `words.js` (danach in `app.js` beim Import das `?v=` um eins erhöhen)
 - Farben & Look: `style.css`
 - Spieltöne: `sounds.js` (an/aus über das Lautsprecher-Symbol oben im Spiel)
 - Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.
