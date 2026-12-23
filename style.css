@@ -57,6 +57,8 @@ h1 span { display: block; font-size: 20px; font-weight: 500; color: var(--gold);
 .pill b { font-size: 18px; margin-right: 4px; }
 .pill.red { background: var(--red); } .pill.green { background: var(--green); }
 
+.sound-btn { width: 44px; padding: 0; display: grid; place-items: center; }
+
 .status { margin: 14px 0; padding: 14px 18px; border-radius: var(--r); background: var(--bg2); border: 1px solid var(--line); border-left: 8px solid var(--muted); }
 .status.red { border-left-color: var(--red); } .status.green { border-left-color: var(--green); }
 .status.win { border-left-color: var(--gold); background: #2b2a12; }
@@ -122,4 +124,5 @@ dialog .btn.ghost { color: var(--card-ink); border-color: #0002; }
   .card { border-radius: 7px; padding: 2px; }
   .card .ico { display: none; }
   .brand { font-size: 20px; }
+  .top { gap: 8px; } #helpBtn { padding: 12px; }
 }

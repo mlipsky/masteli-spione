@@ -1,6 +1,7 @@
 // Das ?v= hochzählen, wenn sich words.js ändert: sonst mischt der Browser kurz alte und neue Dateien.
 import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
+import { createSounds } from "./sounds.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} }
 };
+const sounds = createSounds($("soundBtn"), store);
 let myId = store.get("msl-id", null);
 if (!myId) { myId = Math.random().toString(36).slice(2, 10); store.set("msl-id", myId); }
 
@@ -139,8 +141,9 @@ $("joinForm").addEventListener("submit", async (e) => {
       const create = (c) => (c && c.words ? c : { ...createGame(), players: (c && c.players) || {} });
       create.creates = true; act(create); return;
     }
-    const prevId = state && state.id, prevClue = clueKey(state);
+    const prev = state, prevId = state && state.id, prevClue = clueKey(state);
     state = norm(s);
+    sounds.update(prev, state);
     // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
     if (clueKey(state) !== prevClue) selected = -1;
     if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); renderTopics(); }
