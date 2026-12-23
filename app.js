@@ -2,6 +2,7 @@
 import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSounds } from "./sounds.js";
+import { createRooms } from "./rooms.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
@@ -136,6 +137,17 @@ function applyStart(s, seenId, game) {
 const online = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
 let backend = null;
 
+// Firebase nur einmal laden: Raumliste und Spiel teilen sich dieselbe Verbindung.
+let fb = null;
+const firebase = () => (fb = fb || loadFirebase().catch((e) => { fb = null; throw e; }));
+async function loadFirebase() {
+  const version = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${version}/firebase-app.js`);
+  const m = await import(`https://www.gstatic.com/firebasejs/${version}/firebase-database.js`);
+  const app = initializeApp(firebaseConfig);
+  return { ...m, app, version, db: m.getDatabase(app) };
+}
+
 async function makeBackend() {
   if (!online) {
     let state = null, cb = null;
@@ -145,10 +157,7 @@ async function makeBackend() {
       async presence() {}
     };
   }
-  const v = "10.12.2";
-  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`);
-  const { getDatabase, ref, onValue, runTransaction, set, onDisconnect } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-database.js`);
-  const db = getDatabase(initializeApp(firebaseConfig));
+  const { db, ref, onValue, runTransaction, onDisconnect } = await firebase();
   return {
     subscribe(room, fn, fail) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val()), fail); },
     // local = false: Änderung erst zeigen, wenn die Datenbank sie bestätigt hat
@@ -210,6 +219,7 @@ async function enter(back = false) {
   room = name; tab.set(room); known = back;
   document.querySelectorAll(".room-label").forEach((e) => { e.textContent = "Raum " + room; });
   show("wait");
+  if (rooms) rooms.close();
   setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
   backend.subscribe(room, onState, dbError);
   if (online) join(true); else if (!state || !state.words) actNew(() => createGame());
@@ -225,6 +235,7 @@ async function join(first) {
     await backend.presence(room, myId, true); // erst abmelden vormerken, dann anmelden
     const fn = (cur) => applyJoin(cur, myId, me.name, first); fn.creates = !known;
     await backend.transact(room, fn, false);
+    if (rooms) rooms.touch(room);
   } catch (err) { joining = false; dbError(err); return; }
   joining = false;
   if (away) join();
@@ -239,7 +250,12 @@ async function goodbye(work) {
 
 function onState(s) {
   if (leaving) return;
-  if (!s && known) { leaving = true; goodbye(backend.presence(room, myId, false)); return; } // Raum gelöscht: zurück zum Start, nicht neu anlegen
+  // Raum gelöscht: zurück zum Start, nicht neu anlegen. Ohne „words“ steht dort höchstens noch ein verspätetes „nicht da“.
+  if (known && !(s && s.words)) {
+    leaving = true;
+    try { sessionStorage.setItem("msl-msg", `Den Raum „${room}“ gibt es nicht mehr.`); } catch {}
+    goodbye(backend.presence(room, myId, false)); return;
+  }
   if (s && s.words) known = true;
   // Wir gelten als weg (z. B. iPhone war gesperrt): wieder anmelden
   away = online && !(s && s.words && here((s.players || {})[myId]));
@@ -291,7 +307,7 @@ async function takeSeat(team, role) {
   } catch (err) { dbError(err); }
   clearTimeout(slow);
 }
-function act(fn) { if (backend && room) backend.transact(room, fn).catch(dbError); }
+function act(fn) { if (backend && room) backend.transact(room, fn).then(() => rooms && rooms.touch(room)).catch(dbError); }
 function actNew(fn) { fn.creates = true; backend.transact(room, fn, false).catch(dbError); }
 // Im Einzelgerät-Modus spielt man immer für das Team am Zug.
 const myTeam = () => (online ? state && state.players[myId] && state.players[myId].team : state && state.turn);
@@ -575,4 +591,13 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
+/* ---------- Raumliste auf der Startseite (nur online) ---------- */
+const rooms = online ? createRooms({ $, store, firebase, confirmBox, toast, join(name) {
+  $("roomInput").value = name;
+  if (!$("nameInput").value.trim()) { toast("Trag zuerst deinen Namen ein und tippe dann auf „Mitspielen“."); $("nameInput").focus(); return; }
+  enter();
+} }) : null;
+try { const m = sessionStorage.getItem("msl-msg"); if (m) { sessionStorage.removeItem("msl-msg"); toast(m); } } catch {}
+
 if (online && tab.get() && $("nameInput").value) { $("roomInput").value = tab.get(); enter(true); }
+else if (rooms) rooms.open();
