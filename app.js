@@ -89,7 +89,7 @@ async function makeBackend() {
   const { getDatabase, ref, onValue, runTransaction, set, onDisconnect } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-database.js`);
   const db = getDatabase(initializeApp(firebaseConfig));
   return {
-    subscribe(room, fn) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val())); },
+    subscribe(room, fn, fail) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val()), fail); },
     async transact(room, fn) {
       await runTransaction(ref(db, `rooms/${room}`), (cur) => {
         if (cur === null && !fn.creates) return cur; // erst echten Stand abwarten
@@ -100,7 +100,8 @@ async function makeBackend() {
     },
     async setPlayer(room, id, data) {
       const r = ref(db, `rooms/${room}/players/${id}`);
-      await set(r, data); onDisconnect(r).update({ online: false });
+      // Erst abmelden vormerken, dann anmelden: so bleibt nach einem Abriss kein Geist in der Liste.
+      await Promise.all([onDisconnect(r).update({ online: false }), set(r, data)]);
     }
   };
 }
@@ -124,25 +125,50 @@ $("joinForm").addEventListener("submit", async (e) => {
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
   $("lobby").hidden = true; $("game").hidden = false; $("roomLabel").textContent = "Raum " + room;
   savePlayer();
+  setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
   backend.subscribe(room, (s) => {
     if (!s || !s.words) { // Raum ist neu (evtl. nur Spielerliste vorhanden): erstes Spiel anlegen
       const create = (c) => (c && c.words ? c : { ...createGame(), players: (c && c.players) || {} });
-      create.creates = true; backend.transact(room, create); return;
+      create.creates = true; act(create); return;
     }
-    const prevId = state && state.id;
+    const prevId = state && state.id, prevClue = clueKey(state);
     state = norm(s);
+    // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
+    if (clueKey(state) !== prevClue) selected = -1;
     if (state.id !== prevId) { selected = -1; lastLog = state.log.length; }
     if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
     render();
-  });
+    // Nach einem Verbindungsabriss (z. B. iPhone gesperrt) wieder in der Spielerliste anmelden.
+    const mine = state.players[myId];
+    if (mine && mine.online === false) setTimeout(sendPlayer, 0);
+  }, dbError);
 });
+
+const clueKey = (s) => (s && s.clue ? `${s.turn}|${s.clue.word}|${s.clue.num}` : "");
+function showProblem(title, text) {
+  $("status").className = "status"; $("turnText").textContent = title; $("clueText").textContent = text;
+}
+let denied = false;
+function dbError(err) {
+  console.error(err);
+  denied = /permission.?denied/i.test(`${err && err.code} ${err && err.message}`);
+  const text = denied
+    ? "Die Datenbank lehnt den Zugriff ab. Bitte in Firebase unter „Realtime Database → Regeln“ den Text aus database.rules.json einfügen und veröffentlichen."
+    : "Bitte Internet prüfen und die Seite neu laden.";
+  if (state) toast(denied ? "Die Datenbank lehnt den Zugriff ab." : "Das hat nicht geklappt – bitte nochmal versuchen.");
+  else showProblem("Keine Verbindung zum Spiel", text);
+}
+function sendPlayer() {
+  if (!backend || denied) return;
+  backend.setPlayer(room, myId, { name: me.name, team: me.team, role: me.role, online: true }).catch(dbError);
+}
 
 function savePlayer() {
   store.set("msl-team", me.team); store.set("msl-role", me.role);
-  backend && backend.setPlayer(room, myId, { name: me.name, team: me.team, role: me.role, online: true });
+  sendPlayer();
   render();
 }
-function act(fn) { if (backend && room) backend.transact(room, fn); }
+function act(fn) { if (backend && room) backend.transact(room, fn).catch(dbError); }
 // Im Einzelgerät-Modus spielt man immer für das Team am Zug.
 const myTeam = () => (online ? me.team : state ? state.turn : me.team);
 
