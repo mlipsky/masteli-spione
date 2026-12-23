@@ -3,8 +3,8 @@
   "short_name": "MaSteLi",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f2a22",
-  "theme_color": "#0f2a22",
+  "background_color": "#141c56",
+  "theme_color": "#141c56",
   "lang": "de",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

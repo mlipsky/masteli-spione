@@ -116,6 +116,21 @@ async function makeBackend() {
   };
 }
 
+/* ---------- Schriftgröße: gilt nur für dieses Gerät ---------- */
+const SIZES = ["Normal", "Groß", "Sehr groß"];
+let size = 0;
+function setSize(n) {
+  size = SIZES[n] ? n : 0; store.set("msl-size", size);
+  document.documentElement.dataset.size = size;
+  document.querySelectorAll("#sizeSeg button").forEach((b) => {
+    const on = Number(b.dataset.size) === size;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+}
+setSize(Number(store.get("msl-size", 0)));
+$("sizeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSize(Number(b.dataset.size)); });
+$("sizeBtn").addEventListener("click", () => { setSize((size + 1) % SIZES.length); render(); toast(`Schriftgröße: ${SIZES[size]}`); });
+
 /* ---------- UI-Zustand ---------- */
 let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0, topics = ALL_TOPICS;
 
@@ -133,7 +148,7 @@ $("joinForm").addEventListener("submit", async (e) => {
   store.set("msl-name", me.name); store.set("msl-room", room);
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
-  $("lobby").hidden = true; $("game").hidden = false; $("roomLabel").textContent = "Raum " + room;
+  $("lobby").hidden = true; $("game").hidden = false; scrollTo(0, 0); $("roomLabel").textContent = "Raum " + room;
   savePlayer();
   setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
   backend.subscribe(room, (s) => {
@@ -184,13 +199,28 @@ function act(fn) { if (backend && room) backend.transact(room, fn).catch(dbError
 const myTeam = () => (online ? me.team : state ? state.turn : me.team);
 
 /* ---------- Darstellung ---------- */
-const ICONS = {
-  red: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 4h11l-1 13a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#fff"/><path d="M17 7h2a2 2 0 0 1 0 4h-2" stroke="#fff" stroke-width="2" fill="none"/></svg>',
-  green: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2l6 9h-3l4 7H5l4-7H6z" fill="#fff"/><rect x="11" y="18" width="2" height="4" fill="#fff"/></svg>',
-  neutral: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="16" r="6" fill="#fff" stroke="#8a9590"/><circle cx="12" cy="7" r="4" fill="#fff" stroke="#8a9590"/></svg>',
-  coal: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 15l3-7 6-2 6 4 1 7-7 3-7-2z" fill="#555"/></svg>'
-};
+// Lange Wörter an einer Silbenfuge nahe der Mitte umbrechen, damit sie auf dem iPhone groß genug bleiben.
+const SPLITS = ("Schnee-wittchen Gummi-bärchen Eich-hörnchen Heilig-abend Mittel-alter Lichter-kette Wasch-maschine Meer-jungfrau Haus-aufgabe Haus-meister Dino-saurier See-pferdchen Beton-mischer Rot-käppchen "
+  + "Brat-apfel Fest-essen Eis-zapfen Eis-becher Leb-kuchen Sil-vester Bügel-eisen Schub-lade Knob-lauch Feier-abend Biblio-thek Eis-hockey Volley-ball Geburts-tag "
+  + "Bade-mantel Raum-anzug Mikro-skop Zeit-reise Orches-ter Statis-tik Barce-lona Finster-nis Konti-nent").split(" ");
+function splitWord(w) {
+  const known = SPLITS.find((x) => x.replace("-", "") === w);
+  if (known && (size || w.length > 9)) return known.replace("-", "-\n");
+  if (w.length < (size ? 9 : 10) || /[\s-]/.test(w)) return w;
+  let best = 0, score = -Infinity;
+  for (const m of w.matchAll(/[^aeiouyäöü]+(?=[aeiouyäöü])/gi)) {
+    if (!m.index) continue;
+    const onset = m[0].match(/(sch[lmnrw]?|str?|sp[rl]?|ch|ck|ph|kn|qu|[bfgkp][lr]|[dt]r|.)$/i)[0];
+    const at = m.index + m[0].length - onset.length;
+    const v = m[0].length * 1.5 - Math.abs(at - w.length / 2);
+    if (at > 2 && w.length - at > 2 && v >= score) { score = v; best = at; }
+  }
+  return best ? w.slice(0, best) + "-\n" + w.slice(best) : w;
+}
 
+// Ungefähre Breite in Buchstaben: m und w sind breit, i und l schmal.
+const widthOf = (x) => [...x].reduce((n, c) => n + (/[mw]/i.test(c) ? 1.5 : /[ijl]/i.test(c) ? 0.6 : /[A-ZÄÖÜ]/.test(c) ? 1.2 : 1), 0);
+let shown = { id: null, open: [] };
 function render() {
   if (!state) return;
   const s = state, chief = me.role === "chief", team = myTeam();
@@ -215,7 +245,8 @@ function render() {
     } else c.textContent = `Warten auf den Hinweis vom Chef des Teams ${TEAM[s.turn]} …`;
   }
 
-  // Brett
+  // Brett (nur gerade aufgedeckte Karten drehen sich)
+  const fresh = (i) => shown.id === s.id && !shown.open[i];
   const canGuess = !s.winner && !chief && s.clue && s.turn === team;
   $("board").innerHTML = "";
   s.words.forEach((w, i) => {
@@ -223,10 +254,14 @@ function render() {
     const open = s.revealed[i];
     b.type = "button"; b.className = "card";
     if (open || chief) b.classList.add("k-" + s.key[i]);
-    if (open) { b.classList.add("revealed"); b.insertAdjacentHTML("beforeend", ICONS[s.key[i]]); }
+    if (open) { b.classList.add("revealed"); if (fresh(i)) b.classList.add("fresh"); }
+    if (open || chief) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
     if (i === selected && !open) b.classList.add("selected");
-    const t = document.createElement("span"); t.textContent = w; b.prepend(t);
-    b.setAttribute("aria-label", w + (open ? " (aufgedeckt)" : ""));
+    const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
+    b.classList.toggle("two", /\s/.test(t.textContent));
+    b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map(widthOf)));
+    const kind = TEAM[s.key[i]] || (s.key[i] === "coal" ? "Kohle" : "Schneemann");
+    b.setAttribute("aria-label", w + (open || chief ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : ""));
     b.addEventListener("click", () => {
       if (open) return;
       if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
@@ -236,6 +271,7 @@ function render() {
     });
     $("board").append(b);
   });
+  shown = { id: s.id, open: s.revealed };
 
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
@@ -279,7 +315,7 @@ $("endTurnBtn").addEventListener("click", () => act((cur) => applyEndTurn(cur, m
 $("teamSeg").addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) { me.team = t.dataset.team; savePlayer(); } });
 $("roleSeg").addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du alle Farben. Wechseln?"))) return;
+  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du, welche Karte wem gehört. Wechseln?"))) return;
   me.role = t.dataset.role; selected = -1; savePlayer();
 });
 
