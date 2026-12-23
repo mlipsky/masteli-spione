@@ -1,9 +1,10 @@
 /* MaSteLi – Die Weihnachtsspione
    Winterdorf bei Nacht: Abendhimmel, Schnee, Karten mit Schneehaube.
-   Teams: Glühwein (Rot) und Tanne (Grün), Gold als Akzent. Bilder liegen in img/. */
+   Teams: Glühwein (Orangerot, Streifen, Tasse) und Tanne (Petrol, Zacken, Baum), Gold als Akzent.
+   Beide unterscheiden sich in Helligkeit, Muster und Symbol, damit das Spiel auch bei Rot-Grün-Schwäche funktioniert. Bilder liegen in img/. */
 :root { --display: "Fredoka", sans-serif; --body: "Nunito", system-ui, sans-serif; --cardf: "Fredoka", sans-serif; --card-w: 600; --fit: 158;
  --sky: url(img/dorf.svg); --ink: #fff; --btn: #1c2250; --btn-ink: #fff; --btn-r: 999px; --gold: #ffd257; --gold-ink: #3a2400; --gold-edge: #c98a1a;
- --field: #fff; --field-ink: #1c2250; --field-line: #c9cff3; --red: #d2283f; --green: #0f8a60; --red-t: #b3202f; --green-t: #0b6b49;
+ --field: #fff; --field-ink: #1c2250; --field-line: #c9cff3; --red: #d63a24; --green: #00566e; --red-t: #b32a16; --green-t: #00566e;
  --card: linear-gradient(#fff, #e3e8ff); --card-ink: #1c2250; --card-r: 13px; --panel: #fff; --panel-solid: #fff; --panel-ink: #1c2250; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
@@ -14,7 +15,7 @@ button { font-family: inherit; }
 
 /* Hintergrund */
 .scene, .snow { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
-.scene { background: var(--sky) center / cover no-repeat; }
+.scene { background: var(--sky) center bottom / cover no-repeat; }
 .snow { overflow: hidden; }
 .snow::before, .snow::after { content: ""; position: absolute; inset: -400px 0 0; animation: snow 16s linear infinite;
   background: radial-gradient(3px 3px at 40px 60px, #fff 60%, #fff0), radial-gradient(2px 2px at 170px 210px, #fff 60%, #fff0), radial-gradient(4px 4px at 250px 110px, #fffc 60%, #fff0), radial-gradient(2px 2px at 90px 330px, #fff 60%, #fff0), radial-gradient(3px 3px at 300px 360px, #fffc 60%, #fff0);
@@ -56,10 +57,10 @@ h1 span { display: block; font-size: 25px; line-height: 1.15; margin-top: 8px; }
 .pill::before { content: ""; width: 36px; height: 36px; background: center / contain no-repeat; flex: none; }
 .pill b { font-size: 28px; line-height: 1; font-family: var(--num, var(--display)); }
 .pill.red { background: var(--red); } .pill.green { background: var(--green); }
-.pill.red::before, .k-red .ico { background-image: url(img/gluehwein.svg); }
-.pill.green::before, .k-green .ico { background-image: url(img/tanne.svg); }
-.k-neutral .ico { background-image: url(img/schneemann.svg); }
-.k-coal .ico { background-image: url(img/kohle.svg); }
+.pill.red::before, .k-red .ico, .t-red::before, .dot.red, [data-team=red]::before { background-image: url(img/gluehwein.svg); }
+.pill.green::before, .k-green .ico, .t-green::before, .dot.green, [data-team=green]::before { background-image: url(img/tanne.svg); }
+.k-neutral .ico, .t-neutral::before { background-image: url(img/schneemann.svg); }
+.k-coal .ico, .t-coal::before { background-image: url(img/kohle.svg); }
 .status { text-align: center; }
 .turn { font-size: 21px; font-weight: 600; line-height: 1.2; }
 .clue b { font: 700 25px/1.2 var(--display); }
@@ -73,8 +74,8 @@ h1 span { display: block; font-size: 25px; line-height: 1.15; margin-top: 8px; }
 .card.revealed .ico { width: 62%; height: 62%; left: 19%; top: 5%; }
 .card.revealed span { padding-bottom: 7cqi; font-size: clamp(8px, calc(var(--fit) * .86cqi / var(--len)), 17cqi); }
 .card.fresh { animation: flip .55s ease; }
-.chief .card:not(.revealed) .ico { width: 34%; height: 34%; right: 2%; bottom: 2%; }
-.chief .card:not(.revealed) span { padding-bottom: 14cqi; }
+.chief .card:not(.revealed) .ico { width: 42%; height: 42%; left: 29%; bottom: 6%; }
+.chief .card:not(.revealed) span { padding-bottom: 38cqi; }
 .chief .card.revealed { filter: saturate(.55) brightness(.8); }
 .chief .card.revealed span { text-decoration: line-through; }
 @keyframes flip { 0% { transform: rotateY(-180deg) scale(1.1); } 60% { transform: rotateY(15deg) scale(1.12); } 100% { transform: none; } }
@@ -95,13 +96,15 @@ h1 span { display: block; font-size: 25px; line-height: 1.15; margin-top: 8px; }
 #teamSeg .on[data-team=green] { background: var(--green); border-color: var(--green); color: #fff; }
 .players { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
 .players li { display: flex; gap: 8px; align-items: center; }
-.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #8a94a8; } .dot.red { background: var(--red); } .dot.green { background: var(--green); }
+.dot { width: 24px; height: 24px; flex: none; }
+.dot, .t-red::before, .t-green::before, .t-neutral::before, .t-coal::before, [data-team]::before { background-position: center; background-size: contain; background-repeat: no-repeat; }
+.t-red::before, .t-green::before, .t-neutral::before, .t-coal::before, [data-team]::before { content: ""; display: inline-block; width: 1.4em; height: 1.4em; margin-right: 5px; vertical-align: -.35em; }
 .players em { font-style: normal; font-size: 13px; font-weight: 700; background: var(--gold); color: var(--gold-ink); border-radius: 6px; padding: 0 7px; }
-.log { margin: 0; padding-left: 20px; max-height: 260px; overflow: auto; font-size: 15px; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; font-size: 15px; }
 .t-red { color: var(--red-t); } .t-green { color: var(--green-t); }
 dialog { border: 0; border-radius: 20px; padding: 22px; max-width: min(480px, 92vw); background: #fffdf8; color: #22202b; }
 dialog::backdrop { background: #0a0f2ab8; }
-dialog h2 { margin-top: 0; font-size: 28px; } dialog .t-red { color: #b3202f; } dialog .t-green { color: #0f6b49; }
+dialog h2 { margin-top: 0; font-size: 28px; } 
 dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
 dialog .btn.ghost { background: #ebe7de; color: #22202b; }
 .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; visibility: hidden; background: #22202b; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600; z-index: 10; transition: .25s; width: max-content; max-width: 90vw; text-align: center; }
@@ -117,17 +120,22 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .note { background: #1c2250d9; border-radius: 12px; padding: 8px 12px; }
 .pill { box-shadow: inset 0 -4px 0 #0003; }
 .status { margin: 10px 0; padding: 10px 14px 12px; border-radius: 18px; background: #1a1f5ecc; }
-.status.red { box-shadow: inset 0 0 0 3px #ff6b7d; } .status.green { box-shadow: inset 0 0 0 3px #4fd6a0; } .status.win { background: #7a4a00; box-shadow: inset 0 0 0 3px var(--gold); }
+.status.red { box-shadow: inset 0 0 0 3px #ff8a70; } .status.green { box-shadow: inset 0 0 0 3px #7fd3e8; }
+.status.red .turn::before, .status.green .turn::before { content: ""; display: inline-block; width: 30px; height: 30px; margin-right: 8px; vertical-align: -7px; background: url(img/gluehwein.svg) center / contain no-repeat; }
+.status.green .turn::before { background-image: url(img/tanne.svg); } .status.win { background: #7a4a00; box-shadow: inset 0 0 0 3px var(--gold); }
 .clue b { color: var(--gold); }
 .card { box-shadow: 0 4px 0 #7f8bd6, 0 7px 12px #1b1f5a55; }
 .card:not(.revealed)::before { content: ""; position: absolute; inset: -4px 5% auto; height: 13px; background: radial-gradient(circle at 12% 40%, #fff 0 6px, #fff0 7px), radial-gradient(circle at 38% 20%, #fff 0 8px, #fff0 9px), radial-gradient(circle at 65% 45%, #fff 0 7px, #fff0 8px), radial-gradient(circle at 90% 30%, #fff 0 6px, #fff0 7px); }
 .card.selected { background: #ffe9a8; box-shadow: 0 0 0 4px var(--gold), 0 8px 18px #0006; transform: scale(1.06); z-index: 2; }
 .card.revealed { color: #fff; box-shadow: inset 0 3px 6px #0003; }
-.card.k-red { background: linear-gradient(#e2435a, #b91d33); } .card.k-green { background: linear-gradient(#17a274, #0a6e4c); }
-.card.revealed.k-neutral { background: linear-gradient(#8fb2ea, #6b8ad0); color: #10183f; } .card.k-coal { background: linear-gradient(#34364a, #14151f); }
-.chief .card.k-red:not(.revealed) { background: #ffc9d0; box-shadow: inset 0 0 0 4px var(--red); }
-.chief .card.k-green:not(.revealed) { background: #b9efd6; box-shadow: inset 0 0 0 4px var(--green); }
-.chief .card.k-coal:not(.revealed) { color: #fff; }
+.card { --stripes: repeating-linear-gradient(135deg, #ffffff30 0 5px, #fff0 5px 13px); --zig: linear-gradient(135deg, #ffffff26 25%, #fff0 25%) 0 0 / 14px 14px, linear-gradient(225deg, #ffffff26 25%, #fff0 25%) 0 0 / 14px 14px; }
+.card.k-red { background: var(--stripes), var(--red); } .card.k-green { background: var(--zig), var(--green); }
+.card.revealed.k-neutral { background: #cfd3e6; color: #1c2250; } .card.k-coal { background: #14151f; }
+.card.revealed.k-red span, .card.revealed.k-green span { text-shadow: 0 1px 3px #0007; }
+/* Chef-Ansicht: Tanne durchgehend dunkler und gezackt, Glühwein hell und gestreift */
+.chief .card.k-red:not(.revealed) { --stripes: repeating-linear-gradient(135deg, #f0a08a88 0 4px, #fff0 4px 13px); background: var(--stripes), #ffe3d8; box-shadow: inset 0 0 0 4px var(--red); }
+.chief .card.k-green:not(.revealed) { --zig: linear-gradient(135deg, #4f9fb777 25%, #fff0 25%) 0 0 / 14px 14px, linear-gradient(225deg, #4f9fb777 25%, #fff0 25%) 0 0 / 14px 14px; background: var(--zig), #a9dbe8; box-shadow: inset 0 0 0 5px var(--green); }
+.chief .card.k-coal:not(.revealed) { color: #fff; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px var(--gold); }
 .chief .card::before { display: none; }
 .lobby { background: url(img/mond.svg) right 26px top 44px / 72px no-repeat; }
 .top .btn { background: #ffffff2e; }
@@ -140,3 +148,4 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 #topicBox { margin-bottom: 14px; }
 #topicBox p { margin: 0 0 8px; }
 #topicSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
+@media (max-width: 350px) { .pill { font-size: 14px; padding-right: 6px; } .pill::before { width: 30px; height: 30px; } .pill b { font-size: 24px; } }

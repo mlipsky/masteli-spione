@@ -229,7 +229,8 @@ function render() {
     if (i === selected && !open) b.classList.add("selected");
     const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
     b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map((x) => x.length)));
-    b.setAttribute("aria-label", w + (open ? " (aufgedeckt)" : ""));
+    const kind = TEAM[s.key[i]] || (s.key[i] === "coal" ? "Kohle" : "Schneemann");
+    b.setAttribute("aria-label", w + (open || chief ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : ""));
     b.addEventListener("click", () => {
       if (open) return;
       if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
@@ -283,7 +284,7 @@ $("endTurnBtn").addEventListener("click", () => act((cur) => applyEndTurn(cur, m
 $("teamSeg").addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) { me.team = t.dataset.team; savePlayer(); } });
 $("roleSeg").addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du alle Farben. Wechseln?"))) return;
+  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du, welche Karte wem gehört. Wechseln?"))) return;
   me.role = t.dataset.role; selected = -1; savePlayer();
 });
 
