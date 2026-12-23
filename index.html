@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -25,6 +25,7 @@
       <h1>MaSteLi<span>Die Weihnachtsspione</span></h1>
       <p class="lead">Maslo · Steffens · Lipsky – zwei Teams, 25 Wörter, ein Hinweis pro Zug.</p>
       <form id="joinForm" class="form">
+        <p id="inviteNote" class="invite-note" hidden></p>
         <label>Dein Name
           <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga">
         </label>
@@ -69,6 +70,12 @@
       <button class="btn" id="startBtn" type="button">Runde starten</button>
     </div>
     <div class="wait-side">
+      <div class="panel invite">
+        <h2>Mitspieler einladen</h2>
+        <a class="btn wa-btn" target="_blank" rel="noopener">Per WhatsApp einladen</a>
+        <button class="btn invite-btn" type="button">QR-Code zeigen</button>
+      </div>
+      <div id="waitReact"></div>
       <div class="panel" id="waitTimer"></div>
       <div class="panel" id="waitScore" hidden></div>
       <details class="panel" id="waitWords">
@@ -120,7 +127,14 @@
       <button class="btn primary" id="takeChiefBtn" type="button" hidden>Chef übernehmen</button>
     </section>
 
+    <div id="gameReact"><div id="reactBox" class="react-bar" role="group" aria-label="Reaktion an alle schicken" hidden></div></div>
+
     <section class="panels">
+      <div class="panel" id="gameTitles" hidden>
+        <h2>Titel der Runde</h2>
+        <ul id="titleList" class="title-list"></ul>
+      </div>
+
       <div class="panel">
         <h2>Deine Rolle</h2>
         <div class="seg" id="teamSeg">
@@ -172,6 +186,7 @@
         <label class="check"><input type="checkbox" id="onlyCustom"> Nur eigene Wörter (mind. 25)</label>
         </div></div>
         <button class="btn primary" id="newGameBtn" type="button">Neues Spiel starten</button>
+        <button class="btn ghost invite-btn" type="button">Mitspieler einladen</button>
         <button class="btn ghost" id="toWaitBtn" type="button">Zurück in den Warteraum</button>
         <button class="btn ghost leave-btn" type="button">Raum verlassen</button>
       </div>
@@ -189,6 +204,7 @@
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
       <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
       <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
+      <li>Mit den <b>Emojis</b> 👏 😱 🤦 schickst du allen eine Reaktion. Nach jeder Runde gibt es <b>Titel</b>, zum Beispiel „Meisterspion“.</li>
     </ol>
     <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
   </dialog>
@@ -208,6 +224,15 @@
     </div>
   </dialog>
 
+  <dialog id="inviteDlg">
+    <h2>Mitspieler einladen</h2>
+    <p>Mit der Handykamera auf den Code zeigen und den Link antippen. Er führt direkt in <b id="inviteRoom"></b>.</p>
+    <div id="qr" class="qr" role="img" aria-label="QR-Code mit dem Link zum Raum"></div>
+    <a class="btn wa-btn" target="_blank" rel="noopener">Per WhatsApp einladen</a>
+    <button class="btn ghost" id="inviteCopy" type="button">Link kopieren</button>
+    <button class="btn ghost" id="inviteClose" type="button">Schließen</button>
+  </dialog>
+
   <dialog id="confirmDlg">
     <p id="confirmText"></p>
     <div class="row">
@@ -216,8 +241,17 @@
     </div>
   </dialog>
 
+  <!-- Finale: der Text steht auch im Statusfeld, deshalb für Vorleseprogramme ausgeblendet -->
+  <div id="finale" class="finale" aria-hidden="true" hidden>
+    <canvas id="finaleSky"></canvas>
+    <div class="finale-text"><i></i><b id="finaleTitle"></b><span id="finaleText"></span></div>
+    <div class="finale-man"></div>
+    <small>Antippen, um die Karten zu sehen</small>
+  </div>
+  <div id="reactLayer" class="react-layer" aria-hidden="true"></div>
+
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=9"></script>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>

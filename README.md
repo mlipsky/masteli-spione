@@ -7,6 +7,9 @@ Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum T
 
 **Punkte:** Jeder im Siegerteam bekommt pro gewonnener Runde einen Punkt. Der Stand bleibt im Raum, bis jemand auf „Punkte zurücksetzen“ tippt.
 **Timer:** Im Warteraum oder im Spiel einschaltbar (1, 2 oder 3 Minuten oder eine eigene Zeit von 10 Sekunden bis 30 Minuten, je Hinweis und je Raten), sonst aus. Ist die Ratezeit um, ist das andere Team dran, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt beim Team.
+**Einladen:** Im Warteraum per WhatsApp oder QR-Code. Der Link (`?raum=…`) führt direkt in den Raum, nur der Name fehlt noch. Der QR-Code entsteht im Browser (`qr.js`).
+**Reaktionen:** Ein Emoji fliegt bei allen über den Schirm, beim Chef nur neben dem Brett vorbei. Pro Gerät eines alle 1,5 Sekunden.
+**Titel:** Am Rundenende, z. B. „Meisterspion“ für die meisten Treffer. Sie gelten nur für die Runde und ändern den Punktestand nicht.
 
 ## Einrichten (einmalig)
 1. **GitHub Pages:** Repo → Settings → Pages → Source: *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.
@@ -27,4 +30,5 @@ Ohne diese Schritte läuft das Spiel normal, nur ohne Raumliste. `database.rules
 - Farben & Look: `style.css`, Bilder in `img/` (nach Änderungen in `index.html` das `?v=` bei `style.css` und `app.js` erhöhen)
 - Schriftgröße: jeder für sich auf der Startseite oder im Spiel über „AA“
 - Spieltöne: `sounds.js` (an/aus über das Lautsprecher-Symbol oben im Spiel)
+- Finale: `finale.js`, Emojis: `reactions.js`, Titel: `titlesOf` in `app.js`
 - Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.

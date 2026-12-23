@@ -2,6 +2,8 @@
    Löschen darf nur der Admin. Das entscheiden die Datenbank-Regeln (database.rules.json), nicht diese Datei:
    Wer den ganzen Zweig „rooms“ lesen darf, ist Admin und bekommt die Löschknöpfe.
    Fehlen die neuen Regeln noch, bleibt die Liste einfach leer und das Spiel läuft wie bisher. */
+import { reactKey } from "./reactions.js";
+
 const SHOWN = 8, DAYS = 7, MIN = 60000;
 
 function ago(t) {
@@ -56,7 +58,7 @@ export function createRooms({ $, store, firebase, join, confirmBox, toast }) {
     if (!(await confirmBox(`Raum „${r.name}“ endgültig löschen?${live}`))) return;
     try {
       const { db, ref, update } = await firebase();
-      await update(ref(db), { [`rooms/${r.name}`]: null, [`roomList/${r.name}`]: null });
+      await update(ref(db), { [`rooms/${r.name}`]: null, [`rooms/${reactKey(r.name)}`]: null, [`roomList/${r.name}`]: null });
       toast(`Raum „${r.name}“ ist gelöscht.`);
     } catch (e) { console.error(e); toast("Löschen hat nicht geklappt."); }
   }
