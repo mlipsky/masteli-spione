@@ -3,7 +3,7 @@
 Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams (Glühwein & Tanne), 25 Wörter, ein Hinweis pro Zug. Läuft im Browser auf Handy, Tablet und Laptop.
 
 ## Spielen
-Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → Team und Rolle wählen. Alle im selben Raum sehen dasselbe Brett.
+Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum Team wählen, pro Team wird einer Chef → „Runde starten“. Alle im selben Raum sehen dasselbe Brett. Ist ein Chef gerade nicht da, kann jemand aus seinem Team übernehmen. Wer später kommt, landet direkt in der laufenden Runde.
 
 ## Einrichten (einmalig)
 1. **GitHub Pages:** Repo → Settings → Pages → Source: *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.

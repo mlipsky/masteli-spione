@@ -153,7 +153,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .lead, .note, .status, .actions, .panel, .toast, dialog { zoom: var(--s); }
+.form, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -177,6 +177,39 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 @media (max-width: 600px) { .brand { line-height: 1.05; } .brand small { display: block; margin: 0; font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } .top .btn { padding: 8px 12px; } }
 
 @media (min-width: 700px) { [data-size="0"] .chief .card.two:not(.revealed) span { font-size: min(calc(var(--fit) * 1cqi / var(--len)), 16cqi); padding-bottom: 28cqi; } }
+
+/* Warteraum: pro Team eine Tafel mit Symbol und Muster wie auf den Karten */
+.wait { max-width: 900px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 28px max(12px, env(safe-area-inset-left)); }
+.wait-head { text-align: center; margin: 14px 0; }
+.wait-head h1 { font-size: 40px; margin: 0; }
+.wait-head p { display: inline-block; margin: 8px 0 0; padding: 6px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
+.wait-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.team { border-radius: 20px; padding: 12px 10px 10px; color: #fff; display: grid; gap: 8px; align-content: start; box-shadow: 0 6px 0 #0003; }
+.team.red { background: repeating-linear-gradient(135deg, #ffffff24 0 5px, #fff0 5px 13px), var(--red); }
+.team.green { background: linear-gradient(135deg, #ffffff20 25%, #fff0 25%) 0 0 / 14px 14px, linear-gradient(225deg, #ffffff20 25%, #fff0 25%) 0 0 / 14px 14px, var(--green); }
+.team.mine { box-shadow: 0 0 0 4px var(--gold), 0 10px 0 #0003; }
+.team h2 { margin: 0; font-size: 23px; line-height: 1.1; text-align: center; text-shadow: 0 1px 3px #0007; }
+.team h2::before { content: ""; display: block; width: 58px; height: 58px; margin: 0 auto 4px; background: url(img/gluehwein.svg) center / contain no-repeat; }
+.team.green h2::before { background-image: url(img/tanne.svg); }
+.team h2 small { display: block; font: 600 14px var(--body); margin-top: 2px; }
+.seat { background: #fff; color: #1c2250; border-radius: 14px; padding: 9px 10px 10px; display: grid; gap: 5px; align-content: start; }
+.seat-title { font-size: 14px; }
+.who { font-weight: 700; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.who.empty { font-weight: 400; font-size: 16px; }
+.who em { font-style: normal; font-size: 13px; background: var(--gold); color: var(--gold-ink); border-radius: 6px; padding: 0 7px; margin-left: 6px; }
+.seat .btn { width: 100%; padding: 8px 6px; min-height: 46px; margin-top: 3px; font-size: 16px; }
+.wait-free { margin: 12px 0 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; overflow-wrap: anywhere; }
+.wait-start { margin: 14px 0; padding: 12px 14px 16px; border-radius: 18px; background: #1a1f5ee6; text-align: center; }
+.wait-start p { margin: 0 0 10px; }
+.wait-start .btn { width: 100%; min-height: 54px; font-size: 19px; }
+.wait-start .btn:not(.primary) { background: #fff; color: #1c2250; }
+.wait-side { display: grid; gap: 12px; }
+.wait-side > .btn { background: #e6e9ff; color: #1c2250; }
+@media (max-width: 350px) { [data-size="1"] .wait-teams, [data-size="2"] .wait-teams { grid-template-columns: 1fr; } }
+.panel summary { font: 600 19px var(--display); cursor: pointer; min-height: 32px; }
+.panel[open] summary { margin-bottom: 10px; }
+.take-chief { flex: 1 1 100%; margin: 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
+#roleSeg [aria-disabled=true] { opacity: .75; border-style: dashed; cursor: default; overflow-wrap: anywhere; }
 
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
 @media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
@@ -208,4 +241,12 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
   .chief .card.two:not(.revealed) .ico { height: 32%; }
   [data-size] .card.two.revealed .ico { height: 42%; }
   [data-size] .card.two.revealed span { font-size: min(calc(var(--fit) * .9cqi / var(--len)), 20cqh); padding-bottom: 4cqh; }
+}
+@media (min-width: 1000px) {
+  .wait { max-width: 1240px; padding: 18px 28px 32px; display: grid; gap: 18px 24px; align-items: start;
+    grid-template: "top top" auto "head head" auto "main start" auto "main side" 1fr / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 480px); }
+  .wait > .top { grid-area: top; } .wait-head { grid-area: head; margin: 0; } .wait-head h1 { font-size: 56px; }
+  .wait-main { grid-area: main; } .wait-start { grid-area: start; margin: 0; } .wait-side { grid-area: side; }
+  .wait-teams { gap: 20px; } .team { padding: 20px 18px 18px; gap: 12px; } .team h2 { font-size: 30px; } .team h2::before { width: 92px; height: 92px; }
+  .seat { padding: 12px 16px 14px; } .who { font-size: 20px; }
 }

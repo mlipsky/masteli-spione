@@ -42,11 +42,11 @@ function createGame(custom = [], onlyCustom = false, topics = ALL_TOPICS, before
   };
 }
 const left = (s, team) => s.key.filter((k, i) => k === team && !s.revealed[i]).length;
-const norm = (s) => s && ({ ...s, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null });
+const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null });
 
 function applyClue(s, team, word, num, name) {
   s = norm(s);
-  if (!s || s.winner || s.turn !== team || s.clue) return s;
+  if (!s || waiting(s) || (online && s.chiefs[team] !== myId) || s.winner || s.turn !== team || s.clue) return s;
   s.clue = { word, num, team };
   s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
   s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
@@ -54,7 +54,7 @@ function applyClue(s, team, word, num, name) {
 }
 function applyReveal(s, i, team, name) {
   s = norm(s);
-  if (!s || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
+  if (!s || waiting(s) || (online && s.chiefs[team] === myId) || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
   const k = s.key[i], w = s.words[i];
   s.revealed = s.revealed.slice(); s.revealed[i] = true;
   const switchTurn = () => { s.turn = other(team); s.clue = null; s.guessesLeft = 0; };
@@ -75,10 +75,61 @@ function applyReveal(s, i, team, name) {
 }
 function applyEndTurn(s, team, name) {
   s = norm(s);
-  if (!s || s.winner || s.turn !== team || !s.clue) return s;
+  if (!s || waiting(s) || s.winner || s.turn !== team || !s.clue) return s;
   s.log = [...s.log, { team, text: `${name} beendet den Zug.` }];
   s.turn = other(team); s.clue = null; s.guessesLeft = 0;
   return s;
+}
+
+/* ---------- Warteraum, Teams und Chefs ----------
+   players/{id} = { name, team, online }, chiefs = { red: id, green: id }.
+   Pro Team gibt es genau einen Platz in „chiefs“. Alle Änderungen laufen als Transaktion:
+   Tippen zwei gleichzeitig auf „Chef“, bekommt der erste den Platz und der zweite geht leer aus. */
+const waiting = (s) => s.phase === "lobby"; // Räume ohne Angabe (älterer Stand) sind mitten im Spiel
+const here = (p) => Boolean(p && p.name && p.online !== false);
+const chiefOf = (s, team) => (s.players || {})[(s.chiefs || {})[team]]; // auch wenn gerade nicht da
+const hasChief = (s, team) => here(chiefOf(s, team));
+const spiesOf = (s, team) => Object.entries(s.players || {}).filter(([id, p]) => here(p) && p.team === team && (s.chiefs || {})[team] !== id).map(([, p]) => p);
+const teamless = (s) => Object.values(s.players || {}).filter((p) => here(p) && !p.team);
+const smallerTeam = (players) => {
+  const n = (team) => Object.values(players).filter((p) => here(p) && p.team === team).length;
+  return n("red") === n("green") ? (Math.random() < 0.5 ? "red" : "green") : n("red") < n("green") ? "red" : "green";
+};
+const STALE = 3 * 60 * 60 * 1000; // so alte Runden setzt niemand mehr fort
+
+// Betreten, neu laden und Rückkehr nach einem Abriss. Team und Chef-Platz bleiben dabei erhalten.
+function applyJoin(s, id, name, first) {
+  if (!s || !s.words) s = { ...createGame(), phase: "lobby", players: s && s.players };
+  let players = { ...s.players };
+  const alone = !Object.entries(players).some(([k, p]) => k !== id && here(p));
+  if (first && alone && (!s.phase || Date.now() - s.id > STALE || (!waiting(s) && s.winner))) {
+    s = { ...s, phase: "lobby", chiefs: null, pick: null }; players = {};
+  }
+  const mine = { ...players[id], name, online: true };
+  if (!waiting(s) && !mine.team) mine.team = smallerTeam(players);
+  return { ...s, players: { ...players, [id]: mine } };
+}
+function applySeat(s, id, team, role) {
+  if (!s || !s.players || !s.players[id]) return s;
+  const chiefs = { ...s.chiefs };
+  if (role === "chief" && chiefs[team] !== id && hasChief(s, team)) return s; // Platz ist besetzt
+  for (const t of ["red", "green"]) if (chiefs[t] === id) delete chiefs[t];
+  if (role === "chief") chiefs[team] = id;
+  return { ...s, chiefs, players: { ...s.players, [id]: { ...s.players[id], team } } };
+}
+function applyLeave(s, id) {
+  if (!s) return s;
+  const players = { ...s.players }, chiefs = { ...s.chiefs };
+  delete players[id];
+  for (const t of ["red", "green"]) if (chiefs[t] === id) delete chiefs[t];
+  return { ...s, players, chiefs };
+}
+// Neue Runde für alle im Raum. Wer noch kein Team hat, kommt ins kleinere.
+function applyStart(s, seenId, game) {
+  if (s && s.id !== seenId) return s; // jemand anderes war schneller, nicht doppelt mischen
+  const players = { ...(s && s.players) };
+  for (const [id, p] of Object.entries(players)) if (here(p) && !p.team) players[id] = { ...p, team: smallerTeam(players) };
+  return { ...game(s), phase: "play", chiefs: (s && s.chiefs) || null, players };
 }
 
 /* ---------- Speicher: Firebase (online) oder lokal (ein Gerät) ---------- */
@@ -90,8 +141,8 @@ async function makeBackend() {
     let state = null, cb = null;
     return {
       subscribe(room, fn) { cb = fn; try { state = JSON.parse(store.get("msl-local-" + room, "null")); } catch {} fn(state); return () => {}; },
-      async transact(room, fn) { state = fn(state); store.set("msl-local-" + room, JSON.stringify(state)); cb && cb(state); },
-      async setPlayer() {}
+      async transact(room, fn) { state = fn(state); store.set("msl-local-" + room, JSON.stringify(state)); cb && cb(state); return state; },
+      async presence() {}
     };
   }
   const v = "10.12.2";
@@ -100,18 +151,20 @@ async function makeBackend() {
   const db = getDatabase(initializeApp(firebaseConfig));
   return {
     subscribe(room, fn, fail) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val()), fail); },
-    async transact(room, fn) {
-      await runTransaction(ref(db, `rooms/${room}`), (cur) => {
+    // local = false: Änderung erst zeigen, wenn die Datenbank sie bestätigt hat
+    async transact(room, fn, local = true) {
+      const res = await runTransaction(ref(db, `rooms/${room}`), (cur) => {
         if (cur === null && !fn.creates) return cur; // erst echten Stand abwarten
         const next = fn(cur);
-        if (cur && next && cur.players) next.players = cur.players;
+        if (cur && next && cur.players && !next.players) next.players = cur.players;
         return next;
-      });
+      }, { applyLocally: local });
+      return res.snapshot.val();
     },
-    async setPlayer(room, id, data) {
-      const r = ref(db, `rooms/${room}/players/${id}`);
-      // Erst abmelden vormerken, dann anmelden: so bleibt nach einem Abriss kein Geist in der Liste.
-      await Promise.all([onDisconnect(r).update({ online: false }), set(r, data)]);
+    // Bei einem Abriss trägt die Datenbank selbst „nicht da“ ein.
+    async presence(room, id, on) {
+      const d = onDisconnect(ref(db, `rooms/${room}/players/${id}`));
+      await (on ? d.update({ online: false }) : d.cancel());
     }
   };
 }
@@ -129,50 +182,90 @@ function setSize(n) {
 }
 setSize(Number(store.get("msl-size", 0)));
 $("sizeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSize(Number(b.dataset.size)); });
-$("sizeBtn").addEventListener("click", () => { setSize((size + 1) % SIZES.length); render(); toast(`Schriftgröße: ${SIZES[size]}`); });
+document.querySelectorAll(".size-btn").forEach((b) => b.addEventListener("click", () => { setSize((size + 1) % SIZES.length); render(); toast(`Schriftgröße: ${SIZES[size]}`); }));
 
 /* ---------- UI-Zustand ---------- */
-let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0, topics = ALL_TOPICS;
+let room = null, state = null, me = { name: "", chief: false }, selected = -1, lastLog = 0, topics = ALL_TOPICS;
 
 $("modeNote").textContent = online
   ? "Online-Modus: Alle im selben Raum sehen dasselbe Spielfeld."
   : "Einzelgerät-Modus: alle spielen an einem Bildschirm (z. B. per Bildschirmfreigabe im Videocall). Für Online-Spiel Firebase eintragen.";
 $("nameInput").value = store.get("msl-name", "");
 $("roomInput").value = store.get("msl-room", "weihnachten");
-me.team = store.get("msl-team", "red"); me.role = store.get("msl-role", "agent");
 
-$("joinForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+// Nach dem Neuladen im selben Tab ohne Umweg zurück in den Raum
+const tab = {
+  get() { try { return sessionStorage.getItem("msl-in"); } catch { return null; } },
+  set(v) { try { v ? sessionStorage.setItem("msl-in", v) : sessionStorage.removeItem("msl-in"); } catch {} }
+};
+
+async function enter(back = false) {
   me.name = $("nameInput").value.trim().slice(0, 20);
-  room = $("roomInput").value.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24) || "weihnachten";
-  store.set("msl-name", me.name); store.set("msl-room", room);
+  if (!me.name) return;
+  const name = $("roomInput").value.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24) || "weihnachten";
+  store.set("msl-name", me.name); store.set("msl-room", name);
   try { backend = backend || (await makeBackend()); }
   catch { toast("Verbindung fehlgeschlagen – bitte Seite neu laden."); return; }
-  $("lobby").hidden = true; $("game").hidden = false; scrollTo(0, 0); $("roomLabel").textContent = "Raum " + room;
-  savePlayer();
+  if (room) return; // doppelt getippt
+  room = name; tab.set(room); known = back;
+  document.querySelectorAll(".room-label").forEach((e) => { e.textContent = "Raum " + room; });
+  show("wait");
   setTimeout(() => { if (!state) showProblem("Noch keine Verbindung", "Bitte Internet prüfen. Klappt es bei niemandem, stimmt vermutlich die databaseURL in firebase-config.js nicht."); }, 8000);
-  backend.subscribe(room, (s) => {
-    if (!s || !s.words) { // Raum ist neu (evtl. nur Spielerliste vorhanden): erstes Spiel anlegen
-      const create = (c) => (c && c.words ? c : { ...createGame(), players: (c && c.players) || {} });
-      create.creates = true; act(create); return;
-    }
-    const prev = state, prevId = state && state.id, prevClue = clueKey(state);
-    state = norm(s);
-    sounds.update(prev, state);
-    // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
-    if (clueKey(state) !== prevClue) selected = -1;
-    if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); renderTopics(); }
-    if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
-    render();
-    // Nach einem Verbindungsabriss (z. B. iPhone gesperrt) wieder in der Spielerliste anmelden.
-    const mine = state.players[myId];
-    if (mine && mine.online === false) setTimeout(sendPlayer, 0);
-  }, dbError);
-});
+  backend.subscribe(room, onState, dbError);
+  if (online) join(true); else if (!state || !state.words) actNew(() => createGame());
+}
+$("joinForm").addEventListener("submit", (e) => { e.preventDefault(); enter(); });
+
+let known = false; // den Raum gab es schon: verschwindet er, wurde er gelöscht
+let joining = false, leaving = false, away = true; // away: laut Datenbank sind wir nicht da
+async function join(first) {
+  if (joining || leaving || denied) return;
+  joining = true;
+  try {
+    await backend.presence(room, myId, true); // erst abmelden vormerken, dann anmelden
+    const fn = (cur) => applyJoin(cur, myId, me.name, first); fn.creates = !known;
+    await backend.transact(room, fn, false);
+  } catch (err) { joining = false; dbError(err); return; }
+  joining = false;
+  if (away) join();
+}
+
+// Zurück zum Start. Vorher abmelden, aber ohne Netz nicht hängen bleiben.
+async function goodbye(work) {
+  tab.set(null);
+  await Promise.race([Promise.resolve(work).catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]);
+  location.reload();
+}
+
+function onState(s) {
+  if (leaving) return;
+  if (!s && known) { leaving = true; goodbye(backend.presence(room, myId, false)); return; } // Raum gelöscht: zurück zum Start, nicht neu anlegen
+  if (s && s.words) known = true;
+  // Wir gelten als weg (z. B. iPhone war gesperrt): wieder anmelden
+  away = online && !(s && s.words && here((s.players || {})[myId]));
+  if (away) join();
+  if (!s || !s.words) return;
+  const prev = state, prevId = state && state.id, prevClue = clueKey(state), wasChief = prev && isChief();
+  state = norm(s);
+  if (online && !here(state.players[myId]) && (!prev || !state.players[myId])) { state = prev; return; } // erst anmelden, dann zeigen
+  sounds.update(prev, state);
+  // Neuer Hinweis oder Zugwechsel: alte Markierung löschen, sonst deckt schon der erste Tipp auf.
+  if (clueKey(state) !== prevClue) selected = -1;
+  if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); }
+  if (waiting(state)) topics = picked(state);
+  renderTopics();
+  if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
+  const chief = isChief(), entered = online && !waiting(state) && (!prev || waiting(prev) || !prev.players[myId]);
+  if (chief !== Boolean(wasChief)) selected = -1;
+  render();
+  if (entered) toast(`Du bist ${chief ? "Chef" : "Spion"} im Team ${TEAM[myTeam()]}.`);
+  else if (online && wasChief && !chief && !waiting(state) && prev.id === state.id && prev.players[myId].team === myTeam() && hasChief(state, myTeam()))
+    toast(`${chiefOf(state, myTeam()).name} hat als Chef übernommen. Du kennst die Karten schon, also bitte nicht mitraten.`);
+}
 
 const clueKey = (s) => (s && s.clue ? `${s.turn}|${s.clue.word}|${s.clue.num}` : "");
 function showProblem(title, text) {
-  $("status").className = "status"; $("turnText").textContent = title; $("clueText").textContent = text;
+  $("waitTitle").textContent = title; $("waitLead").textContent = text;
 }
 let denied = false;
 function dbError(err) {
@@ -184,19 +277,24 @@ function dbError(err) {
   if (state) toast(denied ? "Die Datenbank lehnt den Zugriff ab." : "Das hat nicht geklappt – bitte nochmal versuchen.");
   else showProblem("Keine Verbindung zum Spiel", text);
 }
-function sendPlayer() {
-  if (!backend || denied) return;
-  backend.setPlayer(room, myId, { name: me.name, team: me.team, role: me.role, online: true }).catch(dbError);
-}
+const isChief = () => Boolean(online ? state && state.chiefs[myTeam()] === myId : me.chief);
 
-function savePlayer() {
-  store.set("msl-team", me.team); store.set("msl-role", me.role);
-  sendPlayer();
-  render();
+// Platz wechseln. Erst die Antwort der Datenbank zählt, damit nie zwei Chefs die Karten sehen.
+async function takeSeat(team, role) {
+  const slow = setTimeout(() => toast("Keine Verbindung – ich versuche es weiter."), 4000);
+  try {
+    const s = await backend.transact(room, (cur) => applySeat(cur, myId, team, role), false);
+    if (role === "chief" && s && (s.chiefs || {})[team] !== myId) {
+      const c = chiefOf(s, team);
+      toast(`${c ? c.name : "Jemand"} ist schon Chef von Team ${TEAM[team]}.`);
+    }
+  } catch (err) { dbError(err); }
+  clearTimeout(slow);
 }
 function act(fn) { if (backend && room) backend.transact(room, fn).catch(dbError); }
+function actNew(fn) { fn.creates = true; backend.transact(room, fn, false).catch(dbError); }
 // Im Einzelgerät-Modus spielt man immer für das Team am Zug.
-const myTeam = () => (online ? me.team : state ? state.turn : me.team);
+const myTeam = () => (online ? state && state.players[myId] && state.players[myId].team : state && state.turn);
 
 /* ---------- Darstellung ---------- */
 // Lange Wörter an einer Silbenfuge nahe der Mitte umbrechen, damit sie auf dem iPhone groß genug bleiben.
@@ -221,9 +319,19 @@ function splitWord(w) {
 // Ungefähre Breite in Buchstaben: m und w sind breit, i und l schmal.
 const widthOf = (x) => [...x].reduce((n, c) => n + (/[mw]/i.test(c) ? 1.5 : /[ijl]/i.test(c) ? 0.6 : /[A-ZÄÖÜ]/.test(c) ? 1.2 : 1), 0);
 let shown = { id: null, open: [] };
+let screen = "lobby";
+function show(name) {
+  if (screen === name) return;
+  screen = name;
+  for (const id of ["lobby", "wait", "game"]) $(id).hidden = id !== name;
+  $(name === "wait" ? "waitRound" : "gameRound").append($("roundBox"));
+  scrollTo(0, 0);
+}
 function render() {
   if (!state) return;
-  const s = state, chief = me.role === "chief", team = myTeam();
+  if (online && waiting(state)) { show("wait"); renderWait(); return; }
+  show("game");
+  const s = state, chief = isChief(), team = myTeam();
   document.body.classList.toggle("chief", chief);
   $("board").classList.toggle("chief", chief);
   $("redLeft").textContent = left(s, "red");
@@ -234,7 +342,7 @@ function render() {
   st.className = "status " + (s.winner ? "win" : s.turn);
   if (s.winner) {
     $("turnText").textContent = `Team ${TEAM[s.winner]} gewinnt! Frohe Weihnachten!`;
-    $("clueText").textContent = "Unten „Neues Spiel starten“ für die nächste Runde.";
+    $("clueText").textContent = online ? "Unten geht es weiter: neues Spiel oder zurück in den Warteraum." : "Unten „Neues Spiel starten“ für die nächste Runde.";
   } else {
     $("turnText").textContent = `Team ${TEAM[s.turn]} ist am Zug`;
     const c = $("clueText"); c.textContent = "";
@@ -242,7 +350,13 @@ function render() {
       c.append("Hinweis: ");
       const b = document.createElement("b"); b.textContent = `${s.clue.word} ${s.clue.num === 99 ? "∞" : s.clue.num}`; c.append(b);
       if (s.guessesLeft < 50) c.append(` · noch ${s.guessesLeft} Versuch${s.guessesLeft === 1 ? "" : "e"}`);
-    } else c.textContent = `Warten auf den Hinweis vom Chef des Teams ${TEAM[s.turn]} …`;
+    } else if (!online) c.textContent = `Warten auf den Hinweis vom Chef des Teams ${TEAM[s.turn]} …`;
+    else if (hasChief(s, s.turn)) c.textContent = `Warten auf den Hinweis von ${chiefOf(s, s.turn).name} …`;
+    else c.textContent = chiefText(s, s.turn);
+    if (online && s.clue ? !spiesOf(s, s.turn).length : online && !hasChief(s, s.turn) && !spiesOf(s, s.turn).length) {
+      const p = document.createElement("div"); p.className = "small";
+      p.textContent = `Im Team ${TEAM[s.turn]} ist gerade kein Spion da. Unter „Deine Rolle“ kann jemand wechseln.`; c.append(p);
+    }
   }
 
   // Brett (nur gerade aufgedeckte Karten drehen sich)
@@ -276,22 +390,28 @@ function render() {
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
   $("endTurnBtn").hidden = !canGuess;
+  $("takeChiefBtn").hidden = !(online && !s.winner && !chief && !hasChief(s, team));
+  $("takeChiefText").hidden = $("takeChiefBtn").hidden || s.turn === team && !s.clue; // sonst steht es schon oben
+  $("takeChiefText").textContent = chiefText(s, team);
 
   // Rolle
-  document.querySelectorAll("#teamSeg button").forEach((b) => b.classList.toggle("on", b.dataset.team === me.team));
-  document.querySelectorAll("#roleSeg button").forEach((b) => b.classList.toggle("on", b.dataset.role === me.role));
-  $("teamSeg").hidden = !online;
+  document.querySelectorAll("#teamSeg button").forEach((b) => b.classList.toggle("on", b.dataset.team === team));
+  document.querySelectorAll("#roleSeg button").forEach((b) => b.classList.toggle("on", (b.dataset.role === "chief") === chief));
+  const taken = online && !chief && hasChief(s, team);
+  const cb = document.querySelector("#roleSeg [data-role=chief]");
+  cb.textContent = taken ? `Chef ist ${chiefOf(s, team).name}` : "Chef (gibt Hinweise)";
+  cb.setAttribute("aria-disabled", taken);
+  $("teamSeg").hidden = $("toWaitBtn").hidden = !online;
 
   // Spieler
-  const ul = $("players"); ul.innerHTML = "";
-  Object.values(s.players || {}).filter((p) => p.online !== false).forEach((p) => {
+  $("players").replaceChildren(...Object.entries(s.players).filter(([, p]) => here(p)).map(([id, p]) => {
     const li = document.createElement("li");
     const d = document.createElement("span"); d.className = "dot " + (p.team || "none");
-    const n = document.createElement("span"); n.textContent = p.name || "?";
+    const n = document.createElement("span"); n.textContent = p.name;
     li.append(d, n);
-    if (p.role === "chief") { const e = document.createElement("em"); e.textContent = "Chef"; li.append(e); }
-    ul.append(li);
-  });
+    if (s.chiefs[p.team] === id) { const e = document.createElement("em"); e.textContent = "Chef"; li.append(e); }
+    return li;
+  }));
 
   // Verlauf (neueste oben)
   const log = $("log"); log.innerHTML = "";
@@ -299,6 +419,57 @@ function render() {
     const li = document.createElement("li"); li.className = "t-" + l.team; li.textContent = l.text; log.append(li);
   });
 }
+
+const chiefText = (s, team) => (chiefOf(s, team)
+  ? `${chiefOf(s, team).name}, Chef von Team ${TEAM[team]}, ist gerade nicht da.`
+  : `Team ${TEAM[team]} hat gerade keinen Chef.`);
+
+/* ---------- Warteraum ---------- */
+function make(tag, cls, text) {
+  const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e;
+}
+const picked = (s) => (typeof s.pick === "string" ? ALL_TOPICS.filter((id) => s.pick.split(",").includes(id)) : topicsOf(s));
+
+function missing(s) {
+  const list = [];
+  for (const t of ["red", "green"]) {
+    if (!hasChief(s, t)) list.push(`ein Chef bei Team ${TEAM[t]}`);
+    if (!spiesOf(s, t).length) list.push(`ein Spion bei Team ${TEAM[t]}`);
+  }
+  return list;
+}
+function renderWait() {
+  const s = state, team = myTeam(), chief = isChief(), free = teamless(s), lack = missing(s);
+  $("waitTitle").textContent = "Warteraum";
+  $("waitLead").textContent = !team ? `Hallo ${me.name}! Such dir ein Team aus.`
+    : chief ? `Du bist Chef von Team ${TEAM[team]} und gibst die Hinweise.` : `Du bist Spion im Team ${TEAM[team]} und rätst mit.`;
+
+  for (const t of ["red", "green"]) {
+    const box = $(t === "red" ? "waitRed" : "waitGreen"), holder = chiefOf(s, t), mine = team === t;
+    const person = (p, id) => { const e = make("span", "who", p.name); if (id === myId) e.append(make("em", "", "Du")); return e; };
+    const button = (role, text) => { const b = make("button", "btn", text); b.type = "button"; b.dataset.seat = role; b.dataset.side = t; return b; };
+    const seat = make("div", "seat" + (hasChief(s, t) ? " filled" : ""));
+    seat.append(make("b", "seat-title", "Chef"));
+    if (hasChief(s, t)) seat.append(person(holder, s.chiefs[t]));
+    else seat.append(make("span", "who empty", holder ? `${holder.name} ist gerade weg` : "noch frei"), button("chief", "Chef werden"));
+    const spies = Object.entries(s.players).filter(([id, p]) => here(p) && p.team === t && s.chiefs[t] !== id);
+    const list = make("div", "seat" + (spies.length ? " filled" : ""));
+    list.append(make("b", "seat-title", "Spione"), ...(spies.length ? spies.map(([id, p]) => person(p, id)) : [make("span", "who empty", "noch niemand")]));
+    if (!mine || chief) list.append(button("agent", "Spion werden"));
+    const n = spies.length + hasChief(s, t);
+    const h = make("h2", "", TEAM[t]); h.append(make("small", "", `${n} dabei`));
+    box.classList.toggle("mine", mine);
+    box.replaceChildren(h, seat, list);
+  }
+  $("waitFree").hidden = !free.length;
+  $("waitFree").textContent = `Noch ohne Team: ${free.map((p) => p.name).join(", ")}`;
+  $("startHint").textContent = lack.length ? `Es fehlt noch ${lack.join(", ")}.` : "Alles bereit! Einer tippt, dann geht es für alle los.";
+  $("startBtn").classList.toggle("primary", !lack.length);
+  $("topicSum").textContent = topics.length === TOPICS.length ? "alle Themen" : topics.length === 1 ? "1 Thema" : `${topics.length} Themen`;
+}
+$("waitTeams").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-seat]"); if (b) takeSeat(b.dataset.side, b.dataset.seat);
+});
 
 /* ---------- Eingaben ---------- */
 $("clueForm").addEventListener("submit", (e) => {
@@ -312,14 +483,27 @@ $("clueForm").addEventListener("submit", (e) => {
 });
 $("endTurnBtn").addEventListener("click", () => act((cur) => applyEndTurn(cur, myTeam(), me.name)));
 
-$("teamSeg").addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) { me.team = t.dataset.team; savePlayer(); } });
+const LEAVE_CHIEF = "Du bist gerade Chef und kennst die Karten. Danach braucht dein Team einen neuen Chef. Trotzdem wechseln?";
+$("teamSeg").addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t || t.dataset.team === myTeam()) return;
+  if (isChief() && !(await confirmBox(LEAVE_CHIEF))) return;
+  takeSeat(t.dataset.team, "agent");
+});
+async function becomeChief() {
+  const team = myTeam();
+  if (online && hasChief(state, team)) { toast(`${chiefOf(state, team).name} ist schon Chef. Pro Team gibt es nur einen.`); return; }
+  if (!(await confirmBox("Als Chef siehst du, welche Karte wem gehört. Chef werden?"))) return;
+  if (online) takeSeat(team, "chief"); else { me.chief = true; selected = -1; render(); }
+}
+$("takeChiefBtn").addEventListener("click", becomeChief);
 $("roleSeg").addEventListener("click", async (e) => {
-  const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.role === "chief" && me.role !== "chief" && !(await confirmBox("Als Chef siehst du, welche Karte wem gehört. Wechseln?"))) return;
-  me.role = t.dataset.role; selected = -1; savePlayer();
+  const t = e.target.closest("button"); if (!t || (t.dataset.role === "chief") === isChief()) return;
+  if (t.dataset.role === "chief") { becomeChief(); return; }
+  if (!online) { me.chief = false; render(); return; }
+  if (await confirmBox(LEAVE_CHIEF)) takeSeat(myTeam(), "agent");
 });
 
-// Themenwahl: gilt erst mit „Neues Spiel starten“, danach steht sie im Raum und alle sehen dieselbe.
+// Themenwahl: im Warteraum sehen und ändern alle dieselbe, im Spiel gilt sie erst mit „Neues Spiel starten“.
 function renderTopics() {
   document.querySelectorAll("#topicSeg button").forEach((b) => {
     const on = topics.includes(b.dataset.topic);
@@ -328,35 +512,54 @@ function renderTopics() {
   $("topicCount").textContent = topics.length ? `${wordsOf(topics).length} von ${WORDS.length} Wörtern im Topf` : "Noch kein Thema gewählt";
   $("topicAllBtn").textContent = topics.length === TOPICS.length ? "Alle abwählen" : "Alle auswählen";
 }
+function pickTopics(change) {
+  if (online && state && waiting(state)) act((cur) => (cur && waiting(cur) ? { ...cur, pick: change(picked(cur)).join(",") } : cur));
+  else { topics = change(topics); renderTopics(); }
+}
 $("topicSeg").append(...TOPICS.map((t) => {
   const b = document.createElement("button"); b.type = "button"; b.dataset.topic = t.id; b.textContent = t.name; return b;
 }));
 $("topicSeg").addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   const id = t.dataset.topic;
-  topics = ALL_TOPICS.filter((x) => (x === id ? !topics.includes(x) : topics.includes(x)));
-  renderTopics();
+  pickTopics((now) => ALL_TOPICS.filter((x) => (x === id ? !now.includes(x) : now.includes(x))));
 });
-$("topicAllBtn").addEventListener("click", () => { topics = topics.length === TOPICS.length ? [] : ALL_TOPICS; renderTopics(); });
+$("topicAllBtn").addEventListener("click", () => { const all = topics.length === TOPICS.length ? [] : ALL_TOPICS; pickTopics(() => all); });
 $("onlyCustom").addEventListener("change", () => { $("topicBox").hidden = $("onlyCustom").checked; });
 $("topicBox").hidden = $("onlyCustom").checked;
 renderTopics();
 
 $("customWords").value = store.get("msl-custom", "");
-$("newGameBtn").addEventListener("click", async () => {
+async function startRound() {
+  if (!state) return;
   const raw = $("customWords").value; store.set("msl-custom", raw);
   const custom = raw.split(/[,;\n]/).map((w) => w.trim()).filter(Boolean).slice(0, 200);
   const only = $("onlyCustom").checked;
   if (only && new Set(custom).size < 25) { toast(`Für „nur eigene Wörter“ braucht ihr mindestens 25 (gerade ${new Set(custom).size}).`); return; }
   if (!only && !topics.length) { toast("Bitte mindestens ein Themengebiet auswählen."); return; }
-  if (state && !state.winner && state.revealed.some(Boolean) && !(await confirmBox("Laufendes Spiel abbrechen und neu mischen?"))) return;
+  const seen = state.id;
+  if (online && waiting(state)) {
+    const lack = missing(state), free = teamless(state);
+    const ask = [lack.length && `Es fehlt noch ${lack.join(", ")}.`, free.length && `Noch ohne Team: ${free.map((p) => p.name).join(", ")}. Ich teile sie beim Start auf.`].filter(Boolean);
+    if (ask.length && !(await confirmBox(ask.join(" ") + " Trotzdem starten?"))) return;
+  } else if (!state.winner && state.revealed.some(Boolean) && !(await confirmBox("Laufendes Spiel abbrechen und neu mischen?"))) return;
   // Nur eigene Wörter: die Themenwahl des Raums bleibt für die nächste Runde stehen.
-  const chosen = only ? topicsOf(state) : topics;
-  const create = (cur) => createGame(custom, only, chosen, cur); create.creates = true;
-  act(create);
+  const chosen = only && !topics.length ? topicsOf(state) : topics;
+  actNew((cur) => applyStart(cur, seen, (before) => createGame(custom, only, chosen, before)));
+}
+$("newGameBtn").addEventListener("click", startRound);
+$("startBtn").addEventListener("click", startRound);
+$("toWaitBtn").addEventListener("click", async () => {
+  const seen = state.id;
+  if (!state.winner && !(await confirmBox("Laufendes Spiel abbrechen und mit allen zurück in den Warteraum?"))) return;
+  act((cur) => (cur && cur.id === seen ? { ...cur, phase: "lobby", pick: null } : cur));
 });
-$("leaveBtn").addEventListener("click", () => location.reload());
-$("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
+document.querySelectorAll(".leave-btn").forEach((b) => b.addEventListener("click", async () => {
+  if (online && state && !waiting(state) && isChief() && !state.winner && !(await confirmBox("Du bist Chef. Wenn du gehst, braucht dein Team einen neuen. Raum verlassen?"))) return;
+  leaving = true;
+  goodbye(online && room ? backend.transact(room, (cur) => applyLeave(cur, myId), false).then(() => backend.presence(room, myId, false)) : null);
+}));
+document.querySelectorAll(".help-btn").forEach((b) => b.addEventListener("click", () => $("helpDlg").showModal()));
 
 /* ---------- Dialog & Hinweis ---------- */
 function confirmBox(text) {
@@ -371,3 +574,5 @@ function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
+
+if (online && tab.get() && $("nameInput").value) { $("roomInput").value = tab.get(); enter(true); }
