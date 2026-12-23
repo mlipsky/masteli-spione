@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -41,17 +41,48 @@
     </div>
   </main>
 
+  <!-- Warteraum -->
+  <div id="wait" class="wait" hidden>
+    <header class="top">
+      <div class="brand">MaSteLi <small class="room-label"></small></div>
+      <button class="btn ghost size-btn" type="button" aria-label="Schriftgröße ändern">A<b>A</b></button>
+      <button class="btn ghost help-btn" type="button">Regeln</button>
+    </header>
+    <div class="wait-head" aria-live="polite">
+      <h1 id="waitTitle">Warteraum</h1>
+      <p id="waitLead">Verbinde …</p>
+    </div>
+    <div class="wait-main">
+      <div id="waitTeams" class="wait-teams">
+        <section id="waitRed" class="team red" aria-label="Team Glühwein"></section>
+        <section id="waitGreen" class="team green" aria-label="Team Tanne"></section>
+      </div>
+      <p id="waitFree" class="wait-free" hidden></p>
+    </div>
+    <div class="wait-start">
+      <p id="startHint" aria-live="polite"></p>
+      <button class="btn" id="startBtn" type="button">Runde starten</button>
+    </div>
+    <div class="wait-side">
+      <details class="panel" id="waitWords">
+        <summary>Wörter: <span id="topicSum">alle Themen</span></summary>
+        <div id="waitRound"></div>
+      </details>
+      <button class="btn ghost leave-btn" type="button">Raum verlassen</button>
+    </div>
+  </div>
+
   <!-- Spiel -->
   <div id="game" class="game" hidden>
     <header class="top">
-      <div class="brand">MaSteLi <small id="roomLabel"></small></div>
+      <div class="brand">MaSteLi <small class="room-label"></small></div>
       <div class="score">
         <span class="pill red"><b id="redLeft">9</b> Glühwein</span>
         <span class="pill green"><b id="greenLeft">8</b> Tanne</span>
       </div>
       <button class="btn ghost sound-btn" id="soundBtn" type="button" aria-label="Spieltöne"></button>
-      <button class="btn ghost size-btn" id="sizeBtn" type="button" aria-label="Schriftgröße ändern">A<b>A</b></button>
-      <button class="btn ghost" id="helpBtn" type="button">Regeln</button>
+      <button class="btn ghost size-btn" type="button" aria-label="Schriftgröße ändern">A<b>A</b></button>
+      <button class="btn ghost help-btn" type="button">Regeln</button>
     </header>
 
     <section class="status" id="status" aria-live="polite">
@@ -74,6 +105,8 @@
         <button class="btn primary" type="submit">Hinweis geben</button>
       </form>
       <button class="btn" id="endTurnBtn" type="button" hidden>Zug beenden</button>
+      <p id="takeChiefText" class="take-chief" hidden></p>
+      <button class="btn primary" id="takeChiefBtn" type="button" hidden>Chef übernehmen</button>
     </section>
 
     <section class="panels">
@@ -97,18 +130,21 @@
 
       <div class="panel">
         <h2>Neue Runde</h2>
+        <div id="gameRound"><div id="roundBox">
         <div id="topicBox">
           <p class="small" id="topicHint">Themengebiete antippen: Gelbe mit Haken sind dabei.</p>
           <div class="seg" id="topicSeg" role="group" aria-labelledby="topicHint"></div>
           <p class="small" id="topicCount" aria-live="polite"></p>
           <button class="btn ghost" id="topicAllBtn" type="button">Alle abwählen</button>
         </div>
-        <label class="small">Eigene Familienwörter (mit Komma getrennt)
+        <label class="small">Eigene Familienwörter (mit Komma getrennt, gelten, wenn du startest)
           <textarea id="customWords" rows="3" placeholder="Opas Garage, Sauna, Tante Gabi …"></textarea>
         </label>
         <label class="check"><input type="checkbox" id="onlyCustom"> Nur eigene Wörter (mind. 25)</label>
+        </div></div>
         <button class="btn primary" id="newGameBtn" type="button">Neues Spiel starten</button>
-        <button class="btn ghost" id="leaveBtn" type="button">Raum verlassen</button>
+        <button class="btn ghost" id="toWaitBtn" type="button">Zurück in den Warteraum</button>
+        <button class="btn ghost leave-btn" type="button">Raum verlassen</button>
       </div>
     </section>
   </div>
@@ -117,7 +153,8 @@
   <dialog id="helpDlg">
     <h2>So geht's</h2>
     <ol>
-      <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
+      <li>Alle treffen sich im <b>Warteraum</b> und wählen ihr Team. Einer tippt auf „Runde starten“.</li>
+      <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat genau einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
       <li>Der Chef des Teams am Zug gibt <b>ein Wort und eine Zahl</b>, z. B. „Winter 2“.</li>
       <li>Die Spione tippen eine Karte an und tippen zum Aufdecken noch einmal. Richtig: weiterraten (bis Zahl + 1). Falsch: der Zug endet.</li>
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
@@ -136,6 +173,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
