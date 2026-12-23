@@ -114,6 +114,21 @@ async function makeBackend() {
   };
 }
 
+/* ---------- Schriftgröße: gilt nur für dieses Gerät ---------- */
+const SIZES = ["Normal", "Groß", "Sehr groß"];
+let size = 0;
+function setSize(n) {
+  size = SIZES[n] ? n : 0; store.set("msl-size", size);
+  document.documentElement.dataset.size = size;
+  document.querySelectorAll("#sizeSeg button").forEach((b) => {
+    const on = Number(b.dataset.size) === size;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+}
+setSize(Number(store.get("msl-size", 0)));
+$("sizeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSize(Number(b.dataset.size)); });
+$("sizeBtn").addEventListener("click", () => { setSize((size + 1) % SIZES.length); render(); toast(`Schriftgröße: ${SIZES[size]}`); });
+
 /* ---------- UI-Zustand ---------- */
 let room = null, state = null, me = { name: "", team: "red", role: "agent" }, selected = -1, lastLog = 0, topics = ALL_TOPICS;
 
@@ -182,11 +197,13 @@ const myTeam = () => (online ? me.team : state ? state.turn : me.team);
 
 /* ---------- Darstellung ---------- */
 // Lange Wörter an einer Silbenfuge nahe der Mitte umbrechen, damit sie auf dem iPhone groß genug bleiben.
-const SPLITS = ["Heilig-abend", "Mittel-alter", "Lichter-kette", "Wasch-maschine", "Meer-jungfrau", "Haus-aufgabe", "Dino-saurier", "See-pferdchen", "Beton-mischer", "Rot-käppchen"];
+const SPLITS = ("Heilig-abend Mittel-alter Lichter-kette Wasch-maschine Meer-jungfrau Haus-aufgabe Haus-meister Dino-saurier See-pferdchen Beton-mischer Rot-käppchen "
+  + "Brat-apfel Fest-essen Eis-zapfen Eis-becher Leb-kuchen Sil-vester Bügel-eisen Schub-lade Knob-lauch Feier-abend Biblio-thek Eis-hockey Volley-ball Geburts-tag "
+  + "Bade-mantel Raum-anzug Mikro-skop Zeit-reise Orches-ter Statis-tik Barce-lona Finster-nis Konti-nent").split(" ");
 function splitWord(w) {
   const known = SPLITS.find((x) => x.replace("-", "") === w);
-  if (known) return known.replace("-", "-\n");
-  if (w.length < 11 || /[\s-]/.test(w)) return w;
+  if (known && (size || w.length > 10)) return known.replace("-", "-\n");
+  if (w.length < (size ? 9 : 11) || /[\s-]/.test(w)) return w;
   let best = 0, score = -Infinity;
   for (const m of w.matchAll(/[^aeiouyäöü]+(?=[aeiouyäöü])/gi)) {
     if (!m.index) continue;
@@ -236,6 +253,7 @@ function render() {
     if (open || chief) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
     if (i === selected && !open) b.classList.add("selected");
     const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
+    b.classList.toggle("two", /\s/.test(t.textContent));
     b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map((x) => x.length)));
     const kind = TEAM[s.key[i]] || (s.key[i] === "coal" ? "Kohle" : "Schneemann");
     b.setAttribute("aria-label", w + (open || chief ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : ""));

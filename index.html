@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -32,6 +32,10 @@
           <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
         </label>
         <button class="btn primary" type="submit">Mitspielen</button>
+        <div class="size-pick" role="group" aria-label="Schriftgröße">
+          <span>Schriftgröße</span>
+          <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
+        </div>
       </form>
       <p id="modeNote" class="note"></p>
     </div>
@@ -45,6 +49,7 @@
         <span class="pill red"><b id="redLeft">9</b> Glühwein</span>
         <span class="pill green"><b id="greenLeft">8</b> Tanne</span>
       </div>
+      <button class="btn ghost size-btn" id="sizeBtn" type="button" aria-label="Schriftgröße ändern">A<b>A</b></button>
       <button class="btn ghost" id="helpBtn" type="button">Regeln</button>
     </header>
 
@@ -130,6 +135,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

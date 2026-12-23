@@ -16,7 +16,6 @@ button { font-family: inherit; }
 /* Hintergrund */
 .scene, .snow { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
 .scene { background: var(--sky) center bottom / cover no-repeat; }
-@media (orientation: landscape) { .scene { background-position: center; } }
 .snow { overflow: hidden; }
 .snow::before, .snow::after { content: ""; position: absolute; inset: -400px 0 0; animation: snow 16s linear infinite;
   background: radial-gradient(3px 3px at 40px 60px, #fff 60%, #fff0), radial-gradient(2px 2px at 170px 210px, #fff 60%, #fff0), radial-gradient(4px 4px at 250px 110px, #fffc 60%, #fff0), radial-gradient(2px 2px at 90px 330px, #fff 60%, #fff0), radial-gradient(3px 3px at 300px 360px, #fffc 60%, #fff0);
@@ -151,3 +150,57 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 #topicBox p { margin: 0 0 8px; }
 #topicSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
 @media (max-width: 350px) { .pill { font-size: 14px; padding-right: 6px; } .pill::before { width: 30px; height: 30px; } .pill b { font-size: 24px; } }
+
+/* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
+:root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
+.form, .lead, .note, .status, .actions, .panel, .toast, dialog { zoom: var(--s); }
+.size-pick { display: grid; gap: 6px; font-weight: 600; }
+.size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
+.size-pick .seg button { padding: 4px; }
+.size-pick [data-size="1"] { font-size: 17px; } .size-pick [data-size="2"] { font-size: 19px; line-height: 1.1; }
+.top .size-btn { padding: 8px 12px; font-size: 14px; } .size-btn b { font-size: 21px; }
+[data-size="1"] .card, [data-size="2"] .card { aspect-ratio: 1 / 1.12; }
+[data-size="1"] .card { --fmax: 28cqi; } [data-size="2"] .card { --fmax: 32cqi; }
+[data-size="2"] .card { --fit: 162; aspect-ratio: 1 / 1.22; } [data-size="2"] .chief .card:not(.revealed) { --fit: 150; }
+[data-size="2"] .board { gap: 4px; } [data-size="2"] .game { padding-left: 5px; padding-right: 5px; }
+[data-size="2"] .card span { padding: 0; }
+[data-size="1"] .card.revealed span, [data-size="2"] .card.revealed span { font-size: clamp(9px, calc(var(--fit) * .95cqi / var(--len)), 24cqi); }
+[data-size="1"] .card.revealed .ico, [data-size="2"] .card.revealed .ico { width: 50%; height: 50%; left: 25%; top: 3%; }
+[data-size="1"] .card, [data-size="2"] .card { hyphens: manual; }
+
+/* Zweizeilige Wörter brauchen Platz über bzw. unter dem Symbol */
+.chief .card.two:not(.revealed) .ico { width: 34%; height: 34%; left: 33%; bottom: 5%; }
+.card.two.revealed .ico { width: 46%; height: 46%; left: 27%; top: 4%; }
+.lead { text-shadow: 0 1px 3px #1c2250, 0 0 10px #1c2250; }
+@media (max-width: 600px) { .brand { line-height: 1.05; } .brand small { display: block; margin: 0; font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } .top .btn { padding: 8px 12px; } }
+
+/* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
+@media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .lobby { align-items: center; padding: 4vh 5vw; background-size: 130px; background-position: right 6vw top 8vh; }
+  .lobby-card { width: min(1080px, 100%); display: grid; grid-template-columns: 1fr 420px; column-gap: 6vw; align-items: center; }
+  .lobby-card > * { grid-column: 1; }
+  .form { grid-column: 2; grid-row: 1 / span 4; padding: 26px; }
+  .logo { width: min(260px, 32vh); height: min(260px, 32vh); align-self: end; }
+  h1 { font-size: 104px; } h1 span { font-size: 38px; }
+  .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
+  .note { justify-self: center; align-self: start; }
+  .game { max-width: 1800px; height: 100vh; height: 100dvh; min-height: 560px; padding: 14px 22px 18px; display: grid; gap: 14px 20px;
+    grid-template: "top top" auto "board status" auto "board actions" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
+  .top { grid-area: top; flex-wrap: nowrap; } .brand { font-size: 34px; }
+  .score { order: 0; width: min(560px, 45vw); flex: none; }
+  .status { grid-area: status; margin: 0; } .actions { grid-area: actions; margin: 0; } .actions:not(:has(> :not([hidden]))) { display: none; }
+  .turn { font-size: 23px; } .clue b { font-size: 32px; }
+  .panels { grid-area: panels; margin: 0; overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; border-radius: 18px; }
+  .board-wrap { grid-area: board; } .board { height: 100%; grid-auto-rows: minmax(0, 1fr); gap: clamp(8px, .9vw, 16px); }
+  [data-size] .card { aspect-ratio: auto; container-type: size; --fmax: min(20cqi, 30cqh); --fit: 150; }
+  [data-size="1"] .card { --fmax: min(23cqi, 36cqh); } [data-size="2"] .card { --fmax: min(26cqi, 42cqh); }
+  [data-size] .card.revealed .ico { width: 60%; left: 20%; height: 58%; top: 5%; }
+  [data-size] .card.revealed span { padding-bottom: 5cqh; font-size: clamp(9px, calc(var(--fit) * .9cqi / var(--len)), min(17cqi, 24cqh)); }
+  .chief .card:not(.revealed) .ico { width: 50%; left: 25%; height: 38%; }
+  .chief .card:not(.revealed) span { padding-bottom: 36cqh; }
+  .chief .card.two:not(.revealed) span { font-size: min(calc(var(--fit) * 1cqi / var(--len)), 23cqh); padding-bottom: 38cqh; }
+  .chief .card.two:not(.revealed) .ico { height: 32%; }
+  [data-size] .card.two.revealed .ico { height: 42%; }
+  [data-size] .card.two.revealed span { font-size: min(calc(var(--fit) * .9cqi / var(--len)), 20cqh); padding-bottom: 4cqh; }
+}
