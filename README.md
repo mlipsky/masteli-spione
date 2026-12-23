@@ -14,4 +14,5 @@ Ohne Firebase läuft das Spiel im Einzelgerät-Modus (alle an einem Bildschirm, 
 ## Anpassen
 - Wörter: `words.js`
 - Farben & Look: `style.css`
+- Spieltöne: `sounds.js` (an/aus über das Lautsprecher-Symbol oben im Spiel)
 - Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.
