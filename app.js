@@ -1,7 +1,7 @@
 // Das ?v= hochzählen, wenn sich words.js ändert: sonst mischt der Browser kurz alte und neue Dateien.
 import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSounds } from "./sounds.js";
+import { createSounds } from "./sounds.js?v=2";
 import { createRooms } from "./rooms.js";
 
 /* ---------- kleine Helfer ---------- */
@@ -16,6 +16,10 @@ const store = {
 const sounds = createSounds($("soundBtn"), store);
 let myId = store.get("msl-id", null);
 if (!myId) { myId = Math.random().toString(36).slice(2, 10); store.set("msl-id", myId); }
+
+// Uhrzeit der Datenbank: Handy-Uhren gehen verschieden, der Timer soll überall gleich laufen.
+let clockOffset = 0;
+const now = () => Date.now() + clockOffset;
 
 /* ---------- Spiellogik (reine Funktionen auf dem Zustand) ---------- */
 const ALL_TOPICS = TOPICS.map((t) => t.id);
@@ -38,18 +42,19 @@ function createGame(custom = [], onlyCustom = false, topics = ALL_TOPICS, before
   ]);
   return {
     id: Date.now(), topics, words, key, revealed: Array(25).fill(false), start, turn: start,
-    clue: null, guessesLeft: 0, winner: null,
+    clue: null, guessesLeft: 0, winner: null, since: now(),
     log: [{ team: start, text: `Neues Spiel (${onlyCustom ? "nur eigene Wörter" : topicText(topics)}) – Team ${TEAM[start]} beginnt.` }]
   };
 }
 const left = (s, team) => s.key.filter((k, i) => k === team && !s.revealed[i]).length;
-const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null });
+const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed || Array(25).fill(false), log: s.log || [], players: s.players || {}, clue: s.clue || null, winner: s.winner || null, scores: s.scores || {} });
 
 function applyClue(s, team, word, num, name) {
   s = norm(s);
   if (!s || waiting(s) || (online && s.chiefs[team] !== myId) || s.winner || s.turn !== team || s.clue) return s;
   s.clue = { word, num, team };
   s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
+  s.since = now();
   s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
   return s;
 }
@@ -58,7 +63,7 @@ function applyReveal(s, i, team, name) {
   if (!s || waiting(s) || (online && s.chiefs[team] === myId) || s.winner || s.revealed[i] || s.turn !== team || !s.clue) return s;
   const k = s.key[i], w = s.words[i];
   s.revealed = s.revealed.slice(); s.revealed[i] = true;
-  const switchTurn = () => { s.turn = other(team); s.clue = null; s.guessesLeft = 0; };
+  const switchTurn = () => passTurn(s);
   if (k === "coal") {
     s.winner = other(team);
     s.log = [...s.log, { team, text: `${name} deckt „${w}“ auf – Kohle! Team ${TEAM[other(team)]} gewinnt.` }];
@@ -72,13 +77,49 @@ function applyReveal(s, i, team, name) {
     if (k !== "neutral" && left(s, k) === 0) s.winner = k; else switchTurn();
   }
   if (s.winner && !s.log.at(-1).text.includes("gewinnt")) s.log = [...s.log, { team: s.winner, text: `Team ${TEAM[s.winner]} gewinnt!` }];
-  return s;
+  return s.winner ? applyPoints(s) : s;
 }
+function passTurn(s) { s.turn = other(s.turn); s.clue = null; s.guessesLeft = 0; s.since = now(); }
 function applyEndTurn(s, team, name) {
   s = norm(s);
   if (!s || waiting(s) || s.winner || s.turn !== team || !s.clue) return s;
   s.log = [...s.log, { team, text: `${name} beendet den Zug.` }];
-  s.turn = other(team); s.clue = null; s.guessesLeft = 0;
+  passTurn(s);
+  return s;
+}
+
+/* ---------- Punktestand ----------
+   scores/{id} = { name, points, last }, rounds = gewertete Runden. Bleibt im Raum, auch wenn jemand geht.
+   Gezählt wird in derselben Transaktion, die den Sieger einträgt. Danach nimmt applyReveal nichts mehr an,
+   also zählt jede Runde genau einmal. */
+function applyPoints(s) {
+  const scores = { ...s.scores };
+  for (const [id, p] of Object.entries(s.players)) {
+    // Wer in dieser Runde dabei war, bekommt den Punkt auch mit gerade gesperrtem Handy.
+    if (!p.name || p.team !== s.winner || !(here(p) || p.round === s.id)) continue;
+    scores[id] = { name: p.name, points: ((scores[id] || {}).points || 0) + 1, last: s.id };
+  }
+  return { ...s, scores, rounds: (s.rounds || 0) + 1 };
+}
+
+/* ---------- Timer (aus, bis ihn jemand einschaltet) ----------
+   timer = Sekunden für jeden Hinweis und jedes Raten, since = Beginn der laufenden Zeit (Uhr der Datenbank).
+   Beim Raten endet der Zug mit der Zeit, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt. */
+const TIMES = [0, 60, 120, 180];
+const timeText = (sec) => (sec ? `${sec / 60} Minute${sec === 60 ? "" : "n"}` : "Aus");
+const timeLeft = (s) => s.since + s.timer * 1000 - now();
+const timed = (s) => Boolean(s && s.timer && s.since && !waiting(s) && !s.winner);
+function applyTimer(s, sec, name) {
+  if (!s || !s.words || (s.timer || 0) === sec) return s;
+  s = { ...norm(s), timer: sec || null, since: now() };
+  if (!waiting(s)) s.log = [...s.log, { team: s.turn, text: sec ? `${name} stellt den Timer auf ${timeText(sec)}.` : `${name} schaltet den Timer aus.` }];
+  return s;
+}
+const TIME_UP = "Zeit ist um!";
+function applyTimeUp(s, since) {
+  if (!timed(s) || !s.clue || s.since !== since || timeLeft(s) > 0) return s; // ein anderes Gerät war schneller
+  s = norm(s); passTurn(s);
+  s.log = [...s.log, { team: s.turn, text: `${TIME_UP} Jetzt ist Team ${TEAM[s.turn]} dran.` }];
   return s;
 }
 
@@ -104,10 +145,11 @@ function applyJoin(s, id, name, first) {
   let players = { ...s.players };
   const alone = !Object.entries(players).some(([k, p]) => k !== id && here(p));
   if (first && alone && (!s.phase || Date.now() - s.id > STALE || (!waiting(s) && s.winner))) {
-    s = { ...s, phase: "lobby", chiefs: null, pick: null }; players = {};
+    s = { ...s, phase: "lobby", chiefs: null, pick: null, timer: null }; players = {};
   }
   const mine = { ...players[id], name, online: true };
   if (!waiting(s) && !mine.team) mine.team = smallerTeam(players);
+  if (!waiting(s) && !s.winner) mine.round = s.id;
   return { ...s, players: { ...players, [id]: mine } };
 }
 function applySeat(s, id, team, role) {
@@ -129,8 +171,10 @@ function applyLeave(s, id) {
 function applyStart(s, seenId, game) {
   if (s && s.id !== seenId) return s; // jemand anderes war schneller, nicht doppelt mischen
   const players = { ...(s && s.players) };
-  for (const [id, p] of Object.entries(players)) if (here(p) && !p.team) players[id] = { ...p, team: smallerTeam(players) };
-  return { ...game(s), phase: "play", chiefs: (s && s.chiefs) || null, players };
+  const next = game(s);
+  for (const [id, p] of Object.entries(players)) if (here(p)) players[id] = { ...p, team: p.team || smallerTeam(players), round: next.id };
+  const { scores = null, rounds = null, timer = null } = s || {};
+  return { ...next, phase: "play", chiefs: (s && s.chiefs) || null, players, scores, rounds, timer };
 }
 
 /* ---------- Speicher: Firebase (online) oder lokal (ein Gerät) ---------- */
@@ -158,6 +202,7 @@ async function makeBackend() {
     };
   }
   const { db, ref, onValue, runTransaction, onDisconnect } = await firebase();
+  onValue(ref(db, ".info/serverTimeOffset"), (snap) => { clockOffset = snap.val() || 0; });
   return {
     subscribe(room, fn, fail) { return onValue(ref(db, `rooms/${room}`), (snap) => fn(snap.val()), fail); },
     // local = false: Änderung erst zeigen, wenn die Datenbank sie bestätigt hat
@@ -340,11 +385,13 @@ function show(name) {
   if (screen === name) return;
   screen = name;
   for (const id of ["lobby", "wait", "game"]) $(id).hidden = id !== name;
-  $(name === "wait" ? "waitRound" : "gameRound").append($("roundBox"));
+  const at = name === "wait" ? "wait" : "game"; // diese Kästen gibt es nur einmal, sie ziehen mit um
+  $(at + "Round").append($("roundBox")); $(at + "Score").append($("scoreBox")); $(at + "Timer").append($("timerBox"));
   scrollTo(0, 0);
 }
 function render() {
   if (!state) return;
+  renderScore(); renderTimer();
   if (online && waiting(state)) { show("wait"); renderWait(); return; }
   show("game");
   const s = state, chief = isChief(), team = myTeam();
@@ -441,6 +488,68 @@ function render() {
     const li = document.createElement("li"); li.className = "t-" + l.team; li.textContent = l.text; log.append(li);
   });
 }
+
+/* ---------- Punktestand und Timer anzeigen ---------- */
+function renderScore() {
+  const s = state, rows = Object.entries(s.scores).map(([id, x]) => ({ id, name: (s.players[id] || x).name || x.name, points: x.points, won: Boolean(s.winner) && x.last === s.id }));
+  for (const [id, p] of Object.entries(s.players)) if (here(p) && !s.scores[id]) rows.push({ id, name: p.name, points: 0 });
+  rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "de"));
+  const best = rows.length ? rows[0].points : 0;
+  $("waitScore").hidden = !s.rounds; $("gameScore").hidden = !online;
+  $("scoreHint").textContent = s.rounds ? `Nach ${s.rounds} Runde${s.rounds === 1 ? "" : "n"}. Jeder im Siegerteam bekommt 1 Punkt.` : "Noch keine Runde beendet. Jeder im Siegerteam bekommt 1 Punkt.";
+  $("scoreReset").hidden = !s.rounds;
+  $("scoreList").replaceChildren(...rows.map((x) => {
+    const li = make("li", best && x.points === best ? "best" : ""), who = make("span", "score-name", x.name);
+    if (x.id === myId) who.append(make("em", "", "Du"));
+    li.append(make("i", "", `${rows.findIndex((y) => y.points === x.points) + 1}.`), who);
+    if (x.won) li.append(make("em", "plus", "+1"));
+    li.append(make("b", "", `${x.points} ${x.points === 1 ? "Punkt" : "Punkte"}`));
+    return li;
+  }));
+}
+$("scoreReset").addEventListener("click", async () => {
+  if (await confirmBox("Den Punktestand für alle im Raum auf null setzen?")) act((cur) => (cur ? { ...cur, scores: null, rounds: null } : cur));
+});
+
+$("timerSeg").append(...TIMES.map((sec) => { const b = make("button", "", timeText(sec)); b.type = "button"; b.dataset.sec = sec; return b; }));
+$("timerSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (b && state) act((cur) => applyTimer(cur, Number(b.dataset.sec), me.name));
+});
+function renderTimer() {
+  const sec = state.timer || 0;
+  document.querySelectorAll("#timerSeg button").forEach((b) => {
+    const on = Number(b.dataset.sec) === sec;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+  $("timerHint").textContent = sec
+    ? `Je ${timeText(sec)} für den Hinweis und fürs Raten. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.`
+    : "Ohne Timer spielt ihr ganz in Ruhe.";
+  tick();
+}
+let ringFor = null; // läutet nur, wenn dieses Gerät die Zeit auch hat ablaufen sehen
+let endAt = 0, endFor = null;
+function tick() {
+  const s = state, on = timed(s);
+  $("timer").hidden = !on;
+  if (!on) { ringFor = null; return; }
+  const ms = Math.min(timeLeft(s), s.timer * 1000), rest = Math.max(0, Math.ceil(ms / 1000)), over = ms <= 0, soon = !over && rest <= 15;
+  // Hat ein anderes Gerät den Zug schon beendet, steht es im Verlauf.
+  if (ringFor && (ringFor === s.since ? over : (s.log.at(-1) || { text: "" }).text.startsWith(TIME_UP))) { ringFor = null; sounds.ring(); }
+  if (!over) ringFor = s.since;
+  const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  put("timerText", over ? (s.clue ? TIME_UP : `${TIME_UP} Der Hinweis darf trotzdem noch kommen.`) : soon ? "Gleich ist die Zeit um" : s.clue ? "Zeit zum Raten" : "Zeit für den Hinweis");
+  put("timerNum", `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`);
+  $("timerBar").style.width = `${Math.max(0, ms / (s.timer * 10))}%`;
+  $("timer").classList.toggle("soon", soon); $("timer").classList.toggle("over", over);
+  // Das ratende Handy kann gesperrt sein, deshalb darf jedes Gerät den Zug beenden. Zeitversetzt, damit nicht alle zugleich schreiben.
+  if (!over || !s.clue) return;
+  if (endFor !== s.since) { endFor = s.since; endAt = Date.now() + (!online || myTeam() === s.turn ? 0 : 800) + Math.random() * 400; }
+  if (Date.now() < endAt) return;
+  endAt = Date.now() + 5000; // falls es nicht durchkommt, später nochmal
+  const { since } = s;
+  backend.transact(room, (cur) => applyTimeUp(cur, since), false).catch(console.error);
+}
+setInterval(tick, 250);
 
 const chiefText = (s, team) => (chiefOf(s, team)
   ? `${chiefOf(s, team).name}, Chef von Team ${TEAM[team]}, ist gerade nicht da.`

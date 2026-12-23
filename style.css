@@ -227,6 +227,29 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .take-chief { flex: 1 1 100%; margin: 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
 #roleSeg [aria-disabled=true] { opacity: .75; border-style: dashed; cursor: default; overflow-wrap: anywhere; }
 
+/* Timer: Text und Balken ändern sich mit, nicht nur die Farbe */
+.timer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; margin-top: 8px; text-align: left; font-weight: 600; line-height: 1.25; }
+.timer b { font: 700 24px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.timer-track { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #ffffff38; overflow: hidden; }
+.timer-track i { display: block; height: 100%; border-radius: 5px; background: var(--gold); }
+.timer.soon b, .timer.over b { background: var(--gold); color: var(--gold-ink); border-radius: 8px; padding: 1px 8px; }
+.timer.soon i { background: repeating-linear-gradient(135deg, #fff 0 6px, var(--gold) 6px 12px); }
+#timerSeg .on::before { content: "✓ "; }
+#timerSeg .on { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
+#timerBox p, #scoreBox p { margin: 8px 0 0; }
+
+/* Punktestand; am Rundenende rückt er nach vorn */
+.score-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.score-list li { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 12px; background: #eef0ff; }
+.score-list i { font: 600 16px var(--display); min-width: 1.4em; }
+.score-name { flex: 1; font-weight: 700; overflow-wrap: anywhere; line-height: 1.25; }
+.score-list b { font: 600 17px var(--display); white-space: nowrap; }
+.score-list em { font-style: normal; font-size: 13px; font-weight: 700; background: var(--panel-ink); color: #fff; border-radius: 6px; padding: 0 7px; margin-left: 6px; }
+.score-list .plus { margin: 0; font-size: 15px; }
+.score-list .best { background: #ffe9a8; box-shadow: inset 0 0 0 2px var(--gold-edge); }
+.score-list .best b::before { content: "★ "; }
+.game:has(.status.win) #gameScore { order: -1; }
+
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
 @media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } }
 @media (min-width: 1000px) and (min-height: 560px) {

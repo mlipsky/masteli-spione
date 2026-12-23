@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -69,6 +69,8 @@
       <button class="btn" id="startBtn" type="button">Runde starten</button>
     </div>
     <div class="wait-side">
+      <div class="panel" id="waitTimer"></div>
+      <div class="panel" id="waitScore" hidden></div>
       <details class="panel" id="waitWords">
         <summary>Wörter: <span id="topicSum">alle Themen</span></summary>
         <div id="waitRound"></div>
@@ -93,6 +95,10 @@
     <section class="status" id="status" aria-live="polite">
       <div id="turnText" class="turn"></div>
       <div id="clueText" class="clue"></div>
+      <div id="timer" class="timer" role="timer" aria-live="off" hidden>
+        <span id="timerText"></span> <b id="timerNum"></b>
+        <div class="timer-track" aria-hidden="true"><i id="timerBar"></i></div>
+      </div>
     </section>
 
     <section class="board-wrap">
@@ -128,10 +134,23 @@
         <ul id="players" class="players"></ul>
       </div>
 
+      <div class="panel" id="gameScore"><div id="scoreBox">
+        <h2>Punktestand</h2>
+        <ol id="scoreList" class="score-list"></ol>
+        <p class="small" id="scoreHint"></p>
+        <button class="btn ghost" id="scoreReset" type="button" hidden>Punkte zurücksetzen</button>
+      </div></div>
+
       <div class="panel">
         <h2>Verlauf</h2>
         <ul id="log" class="log"></ul>
       </div>
+
+      <div class="panel" id="gameTimer"><div id="timerBox">
+        <h2>Timer</h2>
+        <div class="seg" id="timerSeg" role="group" aria-label="Timer"></div>
+        <p class="small" id="timerHint"></p>
+      </div></div>
 
       <div class="panel">
         <h2>Neue Runde</h2>
@@ -163,7 +182,8 @@
       <li>Der Chef des Teams am Zug gibt <b>ein Wort und eine Zahl</b>, z. B. „Winter 2“.</li>
       <li>Die Spione tippen eine Karte an und tippen zum Aufdecken noch einmal. Richtig: weiterraten (bis Zahl + 1). Falsch: der Zug endet.</li>
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
-      <li>Wer zuerst alle eigenen Karten findet, gewinnt.</li>
+      <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
+      <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
     </ol>
     <button class="btn primary" value="close" onclick="this.closest('dialog').close()">Los geht's</button>
   </dialog>
@@ -193,6 +213,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
