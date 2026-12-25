@@ -2,11 +2,12 @@
 import { TOPICS, WORDS, wordsOf } from "./words.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSounds } from "./sounds.js?v=2";
-import { createRooms } from "./rooms.js?v=2";
+import { createRooms } from "./rooms.js?v=3";
 import { createFinale } from "./finale.js";
 import { createReactions, reactKey } from "./reactions.js";
 import { qrSvg } from "./qr.js";
 import { createTutorial } from "./tutorial.js";
+import { addMessage, createTeam } from "./team.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
@@ -56,9 +57,9 @@ const norm = (s) => s && ({ ...s, chiefs: s.chiefs || {}, revealed: s.revealed |
 function applyClue(s, team, word, num, name, id = myId) {
   s = norm(s);
   if (!s || waiting(s) || (online && s.chiefs[team] !== id) || s.winner || s.turn !== team || s.clue) return s;
-  s.clue = { word, num, team, id, name, hits: 0 };
-  s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
   s.since = now();
+  s.clue = { word, num, team, id, name, hits: 0, at: s.since }; // at unterscheidet zwei gleiche Hinweise, siehe team.js
+  s.guessesLeft = num === 0 || num === 99 ? 99 : num + 1;
   s.log = [...s.log, { team, text: `${name}: „${word}“ ${num === 99 ? "∞" : num}` }];
   return s;
 }
@@ -327,6 +328,16 @@ async function makeBackend() {
       const at = ref(db, `rooms/${reactKey(room)}`), got = (snap) => fn(snap.key, snap.val());
       onChildAdded(at, got, console.error); onChildChanged(at, got, console.error);
       return (e) => { if (connected) set(ref(db, `rooms/${reactKey(room)}/${id}`), { e, t: serverTimestamp() }).catch(console.error); return connected; };
+    },
+    // Siehe team.js. Ohne Verbindung liefern mark und say false und senden nichts.
+    team(key, withChat, onMarks, onChat) {
+      const at = (path) => ref(db, `rooms/${key}/${path}`), listen = (path, fn) => onValue(at(path), (snap) => fn(snap.val()), console.error);
+      const off = [listen("marks", onMarks), ...(withChat ? [listen("chat", onChat)] : [])];
+      return {
+        stop() { off.forEach((f) => f()); },
+        mark(id, value) { if (connected) set(at(`marks/${id}`), value).catch(dbError); return connected; },
+        say(msg) { return connected && runTransaction(at("chat"), (cur) => addMessage(cur, msg), { applyLocally: false }); }
+      };
     }
   };
 }
@@ -598,6 +609,13 @@ function makeCard(w, kind, { open, see, fresh, selected, over }) {
   b.setAttribute("aria-label", w + (open || see ? `, ${name}` : "") + (open ? " (aufgedeckt)" : over ? " (erst am Ende aufgedeckt)" : ""));
   return b;
 }
+function revealCard(i) {
+  const team = myTeam(), id = activeId(), name = activeName();
+  selected = -1;
+  // Endet damit die Runde, erst die Datenbank abwarten: sonst lägen bei einem verworfenen Zug kurz alle Karten offen.
+  const reveal = (cur) => applyReveal(cur, i, team, name, id);
+  act(reveal, !reveal(state).winner);
+}
 let shown = { id: null, open: [] };
 let screen = "lobby";
 function show(name) {
@@ -611,7 +629,7 @@ function show(name) {
 function render() {
   if (!state) return;
   renderScore(); renderTimer(); renderPair();
-  if (online && waiting(state)) { document.body.classList.remove("dark"); show("wait"); renderWait(); return; }
+  if (online && waiting(state)) { document.body.classList.remove("dark"); show("wait"); renderWait(); mates.render(backend, -1); return; }
   show("game");
   const s = state, chief = isChief(), team = myTeam(), two = pairId();
   // Rundenende: alle sehen die restlichen Karten wie sonst nur der Chef. Reine Anzeige, s.revealed bleibt unverändert.
@@ -663,16 +681,13 @@ function render() {
     b.addEventListener("click", () => {
       if (open || over) return;
       if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
-      if (selected !== i) { selected = i; render(); toast("Nochmal tippen zum Aufdecken"); return; }
-      selected = -1;
-      // Endet damit die Runde, erst die Datenbank abwarten: sonst lägen bei einem verworfenen Zug kurz alle Karten offen.
-      const id = activeId(), name = activeName();
-      const reveal = (cur) => applyReveal(cur, i, team, name, id);
-      act(reveal, !reveal(state).winner);
+      if (selected !== i) { selected = i; render(); if (!mates.together()) toast("Nochmal tippen zum Aufdecken"); return; }
+      revealCard(i);
     });
     $("board").append(b);
   });
   shown = { id: s.id, open: s.revealed };
+  mates.render(backend, selected);
 
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
@@ -859,6 +874,20 @@ const tutorial = createTutorial({ $, makeCard, screens: ["lobby", "wait", "game"
 $("lobbyTut").addEventListener("click", () => tutorial.show());
 $("waitTut").addEventListener("click", () => tutorial.show(!myTeam() ? null : isChief() ? "chief" : "agent"));
 $("helpTut").addEventListener("click", () => { $("helpDlg").close(); tutorial.show(); });
+
+/* ---------- Vormerken und Team-Chat (team.js) ---------- */
+function teamView() {
+  const s = state, team = s && online && !waiting(s) && s.players[myId] && myTeam();
+  if (!team) return null;
+  const guessing = s.clue && s.turn === team && !s.winner, chief = isChief();
+  return {
+    room, team, teamName: TEAM[team], id: activeId(), name: activeName(), round: s.id, words: s.words, revealed: s.revealed,
+    turn: guessing ? `${s.id}|${s.clue.at || clueKey(s)}` : "", canGuess: Boolean(guessing && !chief), chief, shared: Boolean(pairId()),
+    chiefName: hasChief(s, team) ? chiefOf(s, team).name : "",
+    spies: Object.entries(s.players).filter(([id, p]) => here(p) && p.team === team && s.chiefs[team] !== id).map(([id, p]) => ({ id, name: p.name, shared: Boolean(mateOf(s, id)) }))
+  };
+}
+const mates = createTeam({ $, make, view: teamView, toast: (m) => toast(m), onReveal: revealCard, onMarked() { selected = -1; render(); } });
 
 /* ---------- Zwei Personen an diesem Gerät ---------- */
 const NO_MIX = "Beide Spione oder beide Chefs, nur gemischt geht nicht.";
