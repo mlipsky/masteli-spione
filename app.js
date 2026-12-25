@@ -6,7 +6,8 @@ import { createRooms } from "./rooms.js?v=3";
 import { createFinale } from "./finale.js";
 import { createReactions, reactKey } from "./reactions.js";
 import { qrSvg } from "./qr.js";
-import { createTutorial } from "./tutorial.js";
+import { createTutorial } from "./tutorial.js?v=2";
+import { clueWords, MANY_WORDS } from "./clue.js";
 import { addMessage, createTeam } from "./team.js";
 
 /* ---------- kleine Helfer ---------- */
@@ -691,6 +692,7 @@ function render() {
 
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
+  if ($("clueForm").hidden) clueError("");
   const asking = renderDecide(canGuess);
   $("endTurnBtn").hidden = !canGuess || asking;
   $("endTurnBtn").classList.toggle("primary", Boolean(canGuess && s.clue.hits)); // nach einem Treffer bleibt er auffällig
@@ -984,13 +986,20 @@ $("pairOut").addEventListener("click", async () => {
 });
 
 /* ---------- Eingaben ---------- */
+// Steht direkt am Feld: Eine Meldung am unteren Rand läge auf dem Handy hinter der Tastatur.
+function clueError(msg) {
+  $("clueError").textContent = msg; $("clueError").hidden = !msg;
+  if (msg) { $("clueWord").setAttribute("aria-invalid", "true"); $("clueWord").focus(); } else $("clueWord").removeAttribute("aria-invalid");
+}
+$("clueWord").addEventListener("input", () => clueError(""));
 $("clueForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const word = $("clueWord").value.trim().split(/\s+/)[0].slice(0, 30);
+  const words = clueWords($("clueWord").value), word = words[0];
   const num = Number($("clueNum").value);
   if (!word) return;
-  if (state && state.words.some((w, i) => !state.revealed[i] && w.toLowerCase() === word.toLowerCase())) { toast("Das Wort liegt auf dem Brett – nicht erlaubt!"); return; }
-  $("clueWord").value = "";
+  if (words.length > 1) { clueError(MANY_WORDS); return; }
+  if (state && state.words.some((w, i) => !state.revealed[i] && w.toLowerCase() === word.toLowerCase())) { clueError("Das Wort liegt auf dem Brett – nicht erlaubt!"); return; }
+  $("clueWord").value = ""; clueError("");
   const team = myTeam(), name = activeName(), id = activeId();
   act((cur) => applyClue(cur, team, word, num, name, id));
 });

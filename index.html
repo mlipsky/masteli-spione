@@ -156,12 +156,13 @@
 
     <section class="actions">
       <form id="clueForm" class="clue-form" hidden>
-        <input id="clueWord" maxlength="30" placeholder="Hinweis (ein Wort)" required autocomplete="off">
+        <input id="clueWord" maxlength="30" placeholder="Hinweis (ein Wort)" aria-describedby="clueError" required autocomplete="off">
         <select id="clueNum" aria-label="Anzahl">
           <option>1</option><option>2</option><option>3</option><option>4</option>
           <option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
           <option value="0">0</option><option value="99">∞</option>
         </select>
+        <p id="clueError" class="clue-error" role="alert" hidden></p>
         <button class="btn primary" type="submit">Hinweis geben</button>
       </form>
       <button class="btn" id="endTurnBtn" type="button" hidden>Zug beenden</button>
