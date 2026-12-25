@@ -17,6 +17,10 @@ Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum T
 **Reaktionen:** Ein Emoji fliegt bei allen über den Schirm, beim Chef nur neben dem Brett vorbei. Pro Gerät eines alle 1,5 Sekunden.
 **Titel:** Am Rundenende, z. B. „Meisterspion“ für die meisten Treffer. Sie gelten nur für die Runde und ändern den Punktestand nicht.
 
+## Jahreszeiten
+Das Dorf wechselt nach dem Datum. Winter (Dezember bis Februar) ist das Weihnachtsdorf mit Glühwein, Tanne, Schneemann und Kohle, „Frohe Weihnachten“ steht nur im Dezember da. Von März bis November heißen die Teams Fuchs und Eule, die Verliererkarte ist die Gewitterwolke, und die neutrale Karte wechselt: Gartenzwerg (Frühling), Sonnenblume (Sommer), Vogelscheuche (Herbst).
+Zum Ansehen `?jahreszeit=fruehling`, `sommer`, `herbst` oder `winter` an die Adresse hängen. Das gilt nur für das eigene Gerät.
+
 ## Einrichten (einmalig)
 1. **GitHub Pages:** Repo → Settings → Pages → Source: *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.
 2. **Firebase (für Online-Spiel):** Auf console.firebase.google.com ein Projekt anlegen → *Realtime Database* erstellen (europe-west1) → Regeln aus `database.rules.json` einfügen → Web-App hinzufügen und die Werte in `firebase-config.js` eintragen.
@@ -37,5 +41,6 @@ Ohne diese Schritte läuft das Spiel normal, nur ohne Raumliste. `database.rules
 - Schriftgröße: jeder für sich auf der Startseite oder im Spiel über „AA“
 - Spieltöne: `sounds.js` (an/aus über das Lautsprecher-Symbol oben im Spiel)
 - Tutorial: `tutorial.js` (Übungsbrett und alle Texte)
+- Jahreszeiten: Namen und Monate in `jahreszeit.js`, Aussehen ganz unten in `style.css`
 - Finale: `finale.js`, Emojis: `reactions.js`, Vormerken und Team-Chat: `team.js`, Titel: `titlesOf` in `app.js`
 - Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.

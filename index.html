@@ -6,13 +6,14 @@
   <title>MaSteLi – Die Weihnachtsspione</title>
   <meta name="description" content="Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams, ein Raster aus 25 Wörtern, ein Hinweis pro Runde.">
   <meta name="theme-color" content="#141c56">
+  <script src="jahreszeit.js?v=1"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -22,7 +23,7 @@
   <main id="lobby" class="lobby">
     <div class="lobby-card">
       <div class="logo" aria-hidden="true"></div>
-      <h1>MaSteLi<span>Die Weihnachtsspione</span></h1>
+      <h1>MaSteLi<span class="winter-only">Die Weihnachtsspione</span></h1>
       <p class="lead">Maslo · Steffens · Lipsky<br>Wer findet zuerst alle Wörter?</p>
       <form id="joinForm" class="form">
         <p id="inviteNote" class="invite-note" hidden></p>
@@ -57,9 +58,9 @@
       <section class="how" aria-labelledby="howTitle">
         <h2 id="howTitle">So funktioniert's</h2>
         <ol>
-          <li><b>25 Wörter liegen aus.</b> Nur die zwei Chefs sehen, welche davon zu <span class="t-red">Glühwein</span> und welche zu <span class="t-green">Tanne</span> gehören.</li>
+          <li><b>25 Wörter liegen aus.</b> Nur die zwei Chefs sehen, welche davon zu <span class="t-red" data-s="red">Glühwein</span> und welche zu <span class="t-green" data-s="green">Tanne</span> gehören.</li>
           <li><b>Der Chef gibt einen Hinweis:</b> ein Wort und eine Zahl. „Winter 2“ heißt: Zwei Wörter passen zu Winter.</li>
-          <li><b>Sein Team rät.</b> Wer zuerst alle eigenen Wörter findet, gewinnt. Wer die <span class="t-coal">Kohle</span> erwischt, verliert sofort.</li>
+          <li><b>Sein Team rät.</b> Wer zuerst alle eigenen Wörter findet, gewinnt. Wer die <span class="t-coal" data-s="coal">Kohle</span> erwischt, verliert sofort.</li>
         </ol>
         <button class="btn help-btn" type="button">Alle Regeln</button>
       </section>
@@ -135,8 +136,8 @@
     <header class="top">
       <div class="brand">MaSteLi <small class="room-label"></small></div>
       <div class="score">
-        <span class="pill red"><b id="redLeft">9</b> Glühwein</span>
-        <span class="pill green"><b id="greenLeft">8</b> Tanne</span>
+        <span class="pill red"><b id="redLeft">9</b> <span data-s="red">Glühwein</span></span>
+        <span class="pill green"><b id="greenLeft">8</b> <span data-s="green">Tanne</span></span>
       </div>
       <button class="btn ghost sound-btn" id="soundBtn" type="button" aria-label="Spieltöne"></button>
       <button class="btn ghost size-btn" type="button" aria-label="Schriftgröße ändern">A<b>A</b></button>
@@ -207,8 +208,8 @@
       <div class="panel">
         <h2 id="roleTitle">Deine Rolle</h2>
         <div class="seg" id="teamSeg">
-          <button type="button" data-team="red">Team Glühwein</button>
-          <button type="button" data-team="green">Team Tanne</button>
+          <button type="button" data-team="red">Team <span data-s="red">Glühwein</span></button>
+          <button type="button" data-team="green">Team <span data-s="green">Tanne</span></button>
         </div>
         <div class="seg" id="roleSeg">
           <button type="button" data-role="agent">Spion (rät)</button>
@@ -296,11 +297,11 @@
     <button class="btn ghost" id="helpTut" type="button">Kurz üben, als Spion oder Chef</button>
     <ol>
       <li>Alle treffen sich im <b>Warteraum</b> und wählen ihr Team. Einer tippt auf „Runde starten“.</li>
-      <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat genau einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
+      <li>Zwei Teams: <b class="t-red" data-s="red">Glühwein</b> und <b class="t-green" data-s="green">Tanne</b>. Jedes Team hat genau einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
       <li>Der Chef des Teams am Zug gibt <b>ein Wort und eine Zahl</b>, z. B. „Winter 2“.</li>
       <li>Die Spione tippen eine Karte an und tippen zum Aufdecken noch einmal. Richtig: weiterraten (bis Zahl + 1). Falsch: der Zug endet.</li>
       <li>Seid ihr <b>mehrere Spione</b>? Tippe eine Karte an und dann auf „Vormerken“. Dein Team sieht deinen Namen auf der Karte. Im <b>Team-Chat</b> könnt ihr euch absprechen, der Chef liest nur mit.</li>
-      <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
+      <li><b class="t-neutral" data-s="neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal" data-s="coal">Kohle</b> = sofort verloren!</li>
       <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
       <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
       <li>Zwei Leute an <b>einem Gerät</b>? Gleich beim Anmelden „Zwei Spieler“ wählen oder im Warteraum auf „Zweite Person an diesem Gerät“ tippen. Ihr spielt gegeneinander: beide als Spione oder beide als Chefs.</li>
@@ -352,6 +353,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=17"></script>
+  <script type="module" src="app.js?v=18"></script>
 </body>
 </html>

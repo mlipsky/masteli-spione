@@ -1,9 +1,11 @@
 /* MaSteLi – Die Weihnachtsspione
-   Winterdorf bei Nacht: Abendhimmel, Schnee, Karten mit Schneehaube.
+   Im Winter: Winterdorf bei Nacht, Schnee, Karten mit Schneehaube. Die anderen Jahreszeiten stehen ganz unten.
    Teams: Glühwein (Orangerot, Streifen, Tasse) und Tanne (Petrol, Zacken, Baum), Gold als Akzent.
    Beide unterscheiden sich in Helligkeit, Muster und Symbol, damit das Spiel auch bei Rot-Grün-Schwäche funktioniert. Bilder liegen in img/. */
 :root { --display: "Fredoka", sans-serif; --body: "Nunito", system-ui, sans-serif; --cardf: "Fredoka", sans-serif; --card-w: 600; --fit: 158;
- --sky: url(img/dorf.svg); --ink: #fff; --btn: #1c2250; --btn-ink: #fff; --btn-r: 999px; --gold: #ffd257; --gold-ink: #3a2400; --gold-edge: #c98a1a;
+ --sky: url(img/dorf.svg); --sky-wide: url(img/dorf-breit.svg); --i-moon: url(img/mond.svg);
+ --i-red: url(img/gluehwein.svg); --i-green: url(img/tanne.svg); --i-neutral: url(img/schneemann.svg); --i-sad: url(img/schneemann-traurig.svg); --i-coal: url(img/kohle.svg);
+ --dark: 26 31 94; --night: #161f5c; --h1-edge: #3a1f6b; --ink: #fff; --btn: #1c2250; --btn-ink: #fff; --btn-r: 999px; --gold: #ffd257; --gold-ink: #3a2400; --gold-edge: #c98a1a;
  --field: #fff; --field-ink: #1c2250; --field-line: #c9cff3; --red: #d63a24; --green: #00566e; --red-t: #b32a16; --green-t: #00566e;
  --card: linear-gradient(#fff, #e3e8ff); --card-ink: #1c2250; --card-r: 13px; --panel: #fff; --panel-solid: #fff; --panel-ink: #1c2250; }
 * { box-sizing: border-box; min-width: 0; }
@@ -57,10 +59,10 @@ h1 span { display: block; font-size: 25px; line-height: 1.15; margin-top: 8px; }
 .pill::before { content: ""; width: 36px; height: 36px; background: center / contain no-repeat; flex: none; }
 .pill b { font-size: 28px; line-height: 1; font-family: var(--num, var(--display)); }
 .pill.red { background: var(--red); } .pill.green { background: var(--green); }
-.pill.red::before, .k-red .ico, .t-red::before, .dot.red, [data-team=red]::before { background-image: url(img/gluehwein.svg); }
-.pill.green::before, .k-green .ico, .t-green::before, .dot.green, [data-team=green]::before { background-image: url(img/tanne.svg); }
-.k-neutral .ico, .t-neutral::before { background-image: url(img/schneemann.svg); }
-.k-coal .ico, .t-coal::before { background-image: url(img/kohle.svg); }
+.pill.red::before, .k-red .ico, .t-red::before, .dot.red, [data-team=red]::before { background-image: var(--i-red); }
+.pill.green::before, .k-green .ico, .t-green::before, .dot.green, [data-team=green]::before { background-image: var(--i-green); }
+.k-neutral .ico, .t-neutral::before { background-image: var(--i-neutral); }
+.k-coal .ico, .t-coal::before { background-image: var(--i-coal); }
 .status { text-align: center; }
 .turn { font-size: 21px; font-weight: 600; line-height: 1.2; }
 .clue b { font: 700 25px/1.2 var(--display); }
@@ -116,10 +118,10 @@ dialog .btn.ghost { background: #ebe7de; color: #22202b; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Winterdorf */
-body { background: #161f5c; }
+body { background: var(--night); }
 .lobby { align-items: start; padding-top: 5vh; }
-.logo { width: 118px; height: 118px; background-image: url(img/schneemann.svg); filter: drop-shadow(0 6px 0 #0003); }
-h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 600; text-shadow: 0 2px 0 #3a1f6b; }
+.logo { width: 118px; height: 118px; background-image: var(--i-neutral); filter: drop-shadow(0 6px 0 #0003); }
+h1 { text-shadow: 0 4px 0 var(--h1-edge); } h1 span { color: var(--gold); font-weight: 600; text-shadow: 0 2px 0 var(--h1-edge); }
 .form { background: #fff; color: #1c2250; padding: 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; }
 .hint { margin: -6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.35; } .hint.mid { text-align: center; margin-top: -3px; } .size-pick .hint { margin: 0; }
 #twoSeg[hidden] + .hint { display: none; }
@@ -138,16 +140,16 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .room-go { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 10px; padding: 6px 14px; border: 2px solid var(--field-line); background: #eef0ff; color: inherit; text-align: left; }
 .room-go b { font-size: 17px; overflow-wrap: anywhere; } .room-go span { font-weight: 400; font-size: 14px; }
 .room-del { flex: none; padding: 6px 12px; border: 2px solid var(--red-t); background: #fff; color: var(--red-t); }
-.admin-link { min-height: 44px; margin-top: 6px; padding: 6px 16px; border: 0; border-radius: 12px; background: #1c2250d9; color: #fff; font: 600 14px var(--body); text-decoration: underline; cursor: pointer; }
+.admin-link { min-height: 44px; margin-top: 6px; padding: 6px 16px; border: 0; border-radius: 12px; background: rgb(var(--dark) / .85); color: #fff; font: 600 14px var(--body); text-decoration: underline; cursor: pointer; }
 #adminRules { font: 13px/1.4 monospace; margin-bottom: 10px; } #adminSetup { margin-bottom: 14px; } #adminDlg .row { flex-wrap: wrap; }
-.note { background: #1c2250d9; border-radius: 12px; padding: 8px 12px; }
+.note { background: rgb(var(--dark) / .85); border-radius: 12px; padding: 8px 12px; }
 .pill { box-shadow: inset 0 -4px 0 #0003; }
-.status { margin: 10px 0; padding: 10px 14px 12px; border-radius: 18px; background: #1a1f5ecc; }
+.status { margin: 10px 0; padding: 10px 14px 12px; border-radius: 18px; background: rgb(var(--dark) / .8); }
 .status.red { box-shadow: inset 0 0 0 3px #ff8a70; } .status.green { box-shadow: inset 0 0 0 3px #7fd3e8; }
-.status.red .turn::before, .status.green .turn::before { content: ""; display: inline-block; width: 30px; height: 30px; margin-right: 8px; vertical-align: -7px; background: url(img/gluehwein.svg) center / contain no-repeat; }
-.status.green .turn::before { background-image: url(img/tanne.svg); } .status.win { background: #7a4a00; box-shadow: inset 0 0 0 3px var(--gold); }
+.status.red .turn::before, .status.green .turn::before { content: ""; display: inline-block; width: 30px; height: 30px; margin-right: 8px; vertical-align: -7px; background: var(--i-red) center / contain no-repeat; }
+.status.green .turn::before { background-image: var(--i-green); } .status.win { background: #7a4a00; box-shadow: inset 0 0 0 3px var(--gold); }
 .clue b { color: var(--gold); }
-.card { box-shadow: 0 4px 0 #7f8bd6, 0 7px 12px #1b1f5a55; }
+.card { box-shadow: 0 4px 0 var(--card-edge, #7f8bd6), 0 7px 12px #1b1f5a55; }
 .card:not(.revealed)::before { content: ""; position: absolute; inset: -4px 5% auto; height: 13px; background: radial-gradient(circle at 12% 40%, #fff 0 6px, #fff0 7px), radial-gradient(circle at 38% 20%, #fff 0 8px, #fff0 9px), radial-gradient(circle at 65% 45%, #fff 0 7px, #fff0 8px), radial-gradient(circle at 90% 30%, #fff 0 6px, #fff0 7px); }
 .card.selected { background: #ffe9a8; box-shadow: 0 0 0 4px var(--gold), 0 8px 18px #0006; transform: scale(1.06); z-index: 2; }
 .card.revealed { color: #fff; box-shadow: inset 0 3px 6px #0003; }
@@ -166,7 +168,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .board.over .card.revealed span { text-decoration: none; }
 .over .card.revealed::after { content: "✓"; position: absolute; z-index: 2; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; font: 700 15px/1 var(--body); }
 .legend { font-size: 15px; }
-.lobby { background: url(img/mond.svg) right 26px top 44px / 72px no-repeat; }
+.lobby { background: var(--i-moon) right 26px top 44px / 72px no-repeat; }
 .top .btn { background: #ffffff2e; }
 .panel .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
 .game:has(.status.red) .pill.red, .game:has(.status.green) .pill.green { box-shadow: 0 0 0 3px var(--gold); }
@@ -211,15 +213,15 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .wait { max-width: 900px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 28px max(12px, env(safe-area-inset-left)); }
 .wait-head { text-align: center; margin: 14px 0; }
 .wait-head h1 { font-size: 40px; margin: 0; }
-.wait-head p { display: inline-block; margin: 8px 0 0; padding: 6px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
+.wait-head p { display: inline-block; margin: 8px 0 0; padding: 6px 14px; border-radius: 12px; background: rgb(var(--dark) / .85); font-weight: 600; }
 .wait-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .team { border-radius: 20px; padding: 12px 10px 10px; color: #fff; display: grid; gap: 8px; align-content: start; box-shadow: 0 6px 0 #0003; }
 .team.red { background: repeating-linear-gradient(135deg, #ffffff24 0 5px, #fff0 5px 13px), var(--red); }
 .team.green { background: linear-gradient(135deg, #ffffff20 25%, #fff0 25%) 0 0 / 14px 14px, linear-gradient(225deg, #ffffff20 25%, #fff0 25%) 0 0 / 14px 14px, var(--green); }
 .team.mine { box-shadow: 0 0 0 4px var(--gold), 0 10px 0 #0003; }
 .team h2 { margin: 0; font-size: 23px; line-height: 1.1; text-align: center; text-shadow: 0 1px 3px #0007; }
-.team h2::before { content: ""; display: block; width: 58px; height: 58px; margin: 0 auto 4px; background: url(img/gluehwein.svg) center / contain no-repeat; }
-.team.green h2::before { background-image: url(img/tanne.svg); }
+.team h2::before { content: ""; display: block; width: 58px; height: 58px; margin: 0 auto 4px; background: var(--i-red) center / contain no-repeat; }
+.team.green h2::before { background-image: var(--i-green); }
 .team h2 small { display: block; font: 600 14px var(--body); margin-top: 2px; }
 .seat { background: #fff; color: #1c2250; border-radius: 14px; padding: 9px 10px 10px; display: grid; gap: 5px; align-content: start; }
 .seat-title { font-size: 14px; }
@@ -227,8 +229,8 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 .who.empty { font-weight: 400; font-size: 16px; }
 .who em { font-style: normal; font-size: 13px; background: var(--gold); color: var(--gold-ink); border-radius: 6px; padding: 0 7px; margin-left: 6px; }
 .seat .btn { width: 100%; padding: 8px 6px; min-height: 46px; margin-top: 3px; font-size: 16px; }
-.wait-free { margin: 12px 0 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; overflow-wrap: anywhere; }
-.wait-start { margin: 14px 0; padding: 12px 14px 16px; border-radius: 18px; background: #1a1f5ee6; text-align: center; }
+.wait-free { margin: 12px 0 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: rgb(var(--dark) / .85); font-weight: 600; overflow-wrap: anywhere; }
+.wait-start { margin: 14px 0; padding: 12px 14px 16px; border-radius: 18px; background: rgb(var(--dark) / .9); text-align: center; }
 .wait-start p { margin: 0 0 10px; }
 .wait-start .btn { width: 100%; min-height: 54px; font-size: 19px; }
 .wait-start .btn:not(.primary) { background: #fff; color: #1c2250; }
@@ -237,7 +239,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 @media (max-width: 350px) { [data-size="1"] .wait-teams, [data-size="2"] .wait-teams { grid-template-columns: 1fr; } }
 .panel summary { font: 600 19px var(--display); cursor: pointer; min-height: 32px; }
 .panel[open] summary { margin-bottom: 10px; }
-.take-chief { flex: 1 1 100%; margin: 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1c2250d9; font-weight: 600; }
+.take-chief { flex: 1 1 100%; margin: 0; text-align: center; padding: 8px 14px; border-radius: 12px; background: rgb(var(--dark) / .85); font-weight: 600; }
 #roleSeg [aria-disabled=true] { opacity: .75; border-style: dashed; cursor: default; overflow-wrap: anywhere; }
 
 /* Zwei Personen an einem Gerät. .pair hat kein eigenes zoom, die Umgebung vergrößert schon. */
@@ -296,7 +298,7 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 .qr { width: min(280px, 100%, 38vh); margin: 0 auto; border: 3px solid #1c2250; border-radius: 14px; overflow: hidden; } .qr svg { display: block; }
 
 /* Emoji-Reaktionen: fliegen quer über den Schirm, beim Chef nur neben dem Brett vorbei (reactions.js) */
-.react-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 6px; border-radius: 18px; background: #1a1f5ecc; }
+.react-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 6px; border-radius: 18px; background: rgb(var(--dark) / .8); }
 .game .react-bar { margin: 14px 0; }
 .react-bar button { min-height: 46px; padding: 0; border: 0; border-radius: 12px; background: #ffffff2e; font-size: 26px; line-height: 1; cursor: pointer; transition: opacity .2s; }
 .react-bar button:active { transform: scale(.9); } .react-bar.pause button { opacity: .4; cursor: default; }
@@ -314,7 +316,7 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 .marks.all { background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; }
 .board:not(.chief) .card.marked:not(.revealed) span { padding-bottom: 20cqi; }
 [data-size="1"] .marks { font-size: clamp(11px, 18cqi, 21px); } [data-size="2"] .marks { font-size: clamp(12px, 21cqi, 25px); }
-.pick-bar { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; padding: 10px 12px 14px; border-radius: 18px; background: #1a1f5e; box-shadow: 0 0 0 3px var(--gold), 0 8px 20px #0008; }
+.pick-bar { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; padding: 10px 12px 14px; border-radius: 18px; background: rgb(var(--dark)); box-shadow: 0 0 0 3px var(--gold), 0 8px 20px #0008; }
 .pick-bar p { grid-column: 1 / -1; margin: 0; text-align: center; line-height: 1.3; overflow-wrap: anywhere; } .pick-bar p b { display: block; font: 600 21px/1.2 var(--display); color: var(--gold); }
 .pick-bar .btn { padding: 8px 10px; } .pick-bar .btn:not(.primary) { background: #fff; color: #1c2250; }
 @media (max-width: 999px), (max-height: 559px) { body:has(.pick-bar:not([hidden])) .toast { top: max(12px, env(safe-area-inset-top)); bottom: auto; } } /* nicht auf den Knöpfen */
@@ -338,17 +340,17 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 .game:has(.status.win) #gameTitles { order: -2; }
 
 /* Finale (finale.js). Ohne Animation, also bei „Bewegung reduzieren“, steht hier überall schon das Endbild. */
-.finale { position: fixed; inset: 0; z-index: 11; cursor: pointer; background: #161f5c var(--sky) center bottom / cover no-repeat; animation: fade .4s; transition: opacity .5s; }
+.finale { position: fixed; inset: 0; z-index: 11; cursor: pointer; background: var(--night) var(--sky) center bottom / cover no-repeat; animation: fade .4s; transition: opacity .5s; }
 .finale.out { opacity: 0; pointer-events: none; }
 .finale canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .finale::before { content: ""; position: absolute; inset: 0; background: #0a0f2a; opacity: .35; }
 .finale.coal::before, .dark .scene::after { background: #05070f; opacity: .78; } .finale.coal::before { animation: darken 2s; }
 .dark .scene::after { content: ""; position: absolute; inset: 0; }
 .finale-text { position: absolute; inset: 24% 0 auto; padding: 0 20px; display: grid; justify-items: center; text-align: center; animation: pop .7s .2s backwards; text-shadow: 0 2px 8px #0a0f2a, 0 0 24px #0a0f2a; }
-.finale-text i { width: 120px; height: 120px; background: url(img/gluehwein.svg) center / contain no-repeat; } .finale.green .finale-text i { background-image: url(img/tanne.svg); }
+.finale-text i { width: 120px; height: 120px; background: var(--i-red) center / contain no-repeat; } .finale.green .finale-text i { background-image: var(--i-green); }
 .finale-text b { font: 700 clamp(40px, 11vw, 84px)/1.05 var(--display); color: var(--gold); } .finale-text span { font-weight: 700; font-size: clamp(20px, 5vw, 30px); line-height: 1.3; margin-top: 10px; }
-.finale.coal { display: flex; flex-direction: column; align-items: center; padding: 9vh 0 8vh; } .finale.coal .finale-text { position: relative; inset: auto; } .finale.coal .finale-text i { width: 90px; height: 90px; background-image: url(img/kohle.svg); }
-.finale-man { display: none; } .finale.coal .finale-man { display: block; position: relative; flex: 0 1 46vh; min-height: 0; width: 100%; margin: auto 0 0; background: url(img/schneemann-traurig.svg) center bottom / contain no-repeat; transform-origin: bottom; animation: sigh 2.6s ease-in-out infinite; }
+.finale.coal { display: flex; flex-direction: column; align-items: center; padding: 9vh 0 8vh; } .finale.coal .finale-text { position: relative; inset: auto; } .finale.coal .finale-text i { width: 90px; height: 90px; background-image: var(--i-coal); }
+.finale-man { display: none; } .finale.coal .finale-man { display: block; position: relative; flex: 0 1 46vh; min-height: 0; width: 100%; margin: auto 0 0; background: var(--i-sad) center bottom / contain no-repeat; transform-origin: bottom; animation: sigh 2.6s ease-in-out infinite; }
 .finale small { position: absolute; inset: auto 0 max(18px, env(safe-area-inset-bottom)); text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px #0a0f2a, 0 0 12px #0a0f2a; }
 @media (max-height: 480px) { .finale-text { top: 6%; } .finale-text i, .finale.coal .finale-text i { width: 64px; height: 64px; } .finale-text b { font-size: 40px; } .finale.coal { flex-direction: row; } .finale.coal .finale-text { flex: 3; } .finale.coal .finale-man { flex: 2; height: 78%; margin: auto 0; } }
 .dark .card.revealed.k-coal { box-shadow: 0 0 0 3px var(--gold); }
@@ -358,7 +360,7 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 
 /* Tutorial (tutorial.js): Übungsbrett mit 4 × 3 Karten, darüber (am PC rechts daneben) die Erklärung */
 .practice { overflow: hidden; }
-.tut { position: fixed; inset: 0; z-index: 9; overflow: auto; background: #161f5c var(--sky) center bottom / cover no-repeat; }
+.tut { position: fixed; inset: 0; z-index: 9; overflow: auto; background: var(--night) var(--sky) center bottom / cover no-repeat; }
 .tut-in { max-width: 620px; margin: 0 auto; display: grid; gap: 12px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .tut-coach { background: #fff; color: #1c2250; border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 6px 0 #0003; }
 .tut-coach h2 { margin: 0 0 6px; font-size: 25px; line-height: 1.15; }
@@ -366,8 +368,8 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 .tut-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; } .tut-btns:empty { display: none; }
 .tut-coach .clue-form { margin-top: 10px; }
 .tut-coach .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
-.tut-clue { text-align: center; margin-bottom: 12px; padding: 6px 14px 8px; border-radius: 14px; background: #1a1f5ee6; font-weight: 600; }
-.tut-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 12px 14px; border-radius: 14px; background: #1a1f5ee6; font-weight: 600; } .tut-notice .btn { flex: none; }
+.tut-clue { text-align: center; margin-bottom: 12px; padding: 6px 14px 8px; border-radius: 14px; background: rgb(var(--dark) / .9); font-weight: 600; }
+.tut-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 12px 14px; border-radius: 14px; background: rgb(var(--dark) / .9); font-weight: 600; } .tut-notice .btn { flex: none; }
 .tut .board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tut .card.found { outline: 4px solid var(--gold); outline-offset: 0; }
 .tut .card.found::after { content: "✓"; position: absolute; z-index: 2; bottom: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; font: 700 16px/1 var(--body); }
@@ -376,7 +378,7 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 #helpDlg .btn { width: 100%; margin-top: 8px; }
 
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
-@media (orientation: landscape) { .tut { background-image: url(img/dorf-breit.svg); } .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } .finale { background-image: url(img/dorf-breit.svg); } }
+@media (orientation: landscape) { .tut { background-image: var(--sky-wide); } .scene { background: var(--sky-wide) center bottom / cover no-repeat; } .finale { background-image: var(--sky-wide); } }
 @media (min-width: 1000px) and (min-height: 560px) {
   .over .card.revealed::after { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 23px; }
   .lobby { align-items: center; padding: 4vh 5vw; background-size: 130px; background-position: right 6vw top 8vh; }
@@ -388,7 +390,7 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
   .logo { width: min(170px, 19vh); height: min(170px, 19vh); align-self: end; }
   h1 { font-size: 96px; } h1 span { font-size: 36px; }
   .how { margin-top: 18px; padding: 18px 22px 20px; } .how .btn { width: auto; }
-  .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
+  .lead { font-size: 19px; max-width: none; justify-self: center; background: rgb(var(--dark) / .85); border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
   .note { justify-self: center; align-self: start; }
   .game { max-width: 1800px; height: 100vh; height: 100dvh; min-height: 560px; padding: 14px 22px 18px; display: grid; gap: 14px 20px;
     grid-template: "top top" auto "board status" auto "board pick" auto "board actions" auto "board react" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
@@ -429,3 +431,24 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
   .tut .board { height: min(72vh, 760px); }
   .tut-in:has(> .tut-play > .board[hidden]) { max-width: 660px; grid-template-columns: minmax(0, 1fr); } .tut-in:has(> .tut-play > .board[hidden]) .tut-coach { grid-column: 1; }
 }
+
+/* Jahreszeiten (jahreszeit.js setzt data-season). Der Winter ist das Aussehen oben, hier stehen nur die Abweichungen.
+   Teamfarben und Muster bleiben gleich: Fuchs wie Glühwein (Orangerot, Streifen), Eule wie Tanne (Petrol, Zacken). */
+:root:not([data-season=winter]) { --i-red: url(img/fuchs.svg); --i-green: url(img/eule.svg); --i-coal: url(img/wolke.svg); }
+:root:not([data-season=winter]) .winter-only { display: none; }
+:root[data-season=fruehling] { --sky: url(img/dorf-fruehling.svg); --sky-wide: url(img/dorf-fruehling-breit.svg); --i-moon: url(img/himmel-fruehling.svg); --i-neutral: url(img/zwerg.svg); --i-sad: url(img/zwerg-traurig.svg);
+ --i-edge: url(img/karte-fruehling.svg); --dark: 58 42 110; --night: #4152a8; --h1-edge: #3b2f7a; --card: linear-gradient(#fff, #ffeaf3); --card-edge: #d58bb0; }
+:root[data-season=sommer] { --sky: url(img/dorf-sommer.svg); --sky-wide: url(img/dorf-sommer-breit.svg); --i-moon: url(img/himmel-sommer.svg); --i-neutral: url(img/sonnenblume.svg); --i-sad: url(img/sonnenblume-traurig.svg);
+ --i-edge: url(img/karte-sommer.svg); --dark: 11 58 105; --night: #0a5fa8; --h1-edge: #0b4a80; --card: linear-gradient(#fff, #fff3d6); --card-edge: #dba94f; }
+:root[data-season=herbst] { --sky: url(img/dorf-herbst.svg); --sky-wide: url(img/dorf-herbst-breit.svg); --i-moon: url(img/himmel-herbst.svg); --i-neutral: url(img/vogelscheuche.svg); --i-sad: url(img/vogelscheuche-traurig.svg);
+ --i-edge: url(img/karte-herbst.svg); --dark: 66 32 58; --night: #35194a; --h1-edge: #2f1535; --card: linear-gradient(#fff, #ffedd6); --card-edge: #b8743a; }
+/* Blüten, Wimpel oder Laub statt Schneehaube */
+:root:not([data-season=winter]) .card:not(.revealed)::before { inset: -5px 0 auto; height: auto; aspect-ratio: 5 / 1; background: var(--i-edge) center top / 100% auto no-repeat; }
+/* Blütenblätter und Laub statt Schneeflocken, im Sommer fällt nichts */
+[data-season=fruehling] .snow::before, [data-season=fruehling] .snow::after { background-image: url(img/flug-fruehling.svg); }
+[data-season=herbst] .snow::before, [data-season=herbst] .snow::after { background-image: url(img/flug-herbst.svg); }
+[data-season=sommer] .snow { display: none; }
+/* Der Himmel ist heller als im Winter: Schrift und Knöpfe darauf bekommen dunklen Grund */
+:root:not([data-season=winter]) .lead { width: fit-content; background: rgb(var(--dark) / .85); border-radius: 12px; padding: 6px 14px; text-shadow: none; }
+:root:not([data-season=winter]) .top .btn { background: rgb(var(--dark) / .75); }
+:root:not([data-season=winter]) .brand { text-shadow: 0 1px 4px rgb(var(--dark)); }
