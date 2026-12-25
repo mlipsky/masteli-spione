@@ -6,6 +6,7 @@ import { createRooms } from "./rooms.js?v=2";
 import { createFinale } from "./finale.js";
 import { createReactions, reactKey } from "./reactions.js";
 import { qrSvg } from "./qr.js";
+import { createTutorial } from "./tutorial.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
@@ -582,6 +583,21 @@ function splitWord(w) {
 
 // Ungefähre Breite in Buchstaben: m und w sind breit, i und l schmal.
 const widthOf = (x) => [...x].reduce((n, c) => n + (/[mw]/i.test(c) ? 1.5 : /[ijl]/i.test(c) ? 0.6 : /[A-ZÄÖÜ]/.test(c) ? 1.2 : 1), 0);
+// Eine Karte, auch fürs Tutorial. see: die Lösung ist sichtbar, obwohl die Karte noch zu ist.
+function makeCard(w, kind, { open, see, fresh, selected, over }) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "card";
+  if (open || see) b.classList.add("k-" + kind);
+  if (open) { b.classList.add("revealed"); if (fresh) b.classList.add("fresh"); }
+  if (open || see) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
+  if (selected && !open) b.classList.add("selected");
+  const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
+  b.classList.toggle("two", /\s/.test(t.textContent));
+  b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map(widthOf)));
+  const name = TEAM[kind] || (kind === "coal" ? "Kohle" : "Schneemann");
+  b.setAttribute("aria-label", w + (open || see ? `, ${name}` : "") + (open ? " (aufgedeckt)" : over ? " (erst am Ende aufgedeckt)" : ""));
+  return b;
+}
 let shown = { id: null, open: [] };
 let screen = "lobby";
 function show(name) {
@@ -600,7 +616,6 @@ function render() {
   const s = state, chief = isChief(), team = myTeam(), two = pairId();
   // Rundenende: alle sehen die restlichen Karten wie sonst nur der Chef. Reine Anzeige, s.revealed bleibt unverändert.
   const over = Boolean(s.winner), seeAll = chief || over;
-  document.body.classList.toggle("chief", seeAll);
   document.body.classList.toggle("dark", over && s.key.some((k, i) => k === "coal" && s.revealed[i]));
   $("board").classList.toggle("chief", seeAll);
   $("board").classList.toggle("over", over);
@@ -643,18 +658,8 @@ function render() {
   const canGuess = !s.winner && !chief && s.clue && s.turn === team;
   $("board").innerHTML = "";
   s.words.forEach((w, i) => {
-    const b = document.createElement("button");
     const open = s.revealed[i];
-    b.type = "button"; b.className = "card";
-    if (open || seeAll) b.classList.add("k-" + s.key[i]);
-    if (open) { b.classList.add("revealed"); if (fresh(i)) b.classList.add("fresh"); }
-    if (open || seeAll) b.insertAdjacentHTML("beforeend", '<i class="ico"></i>');
-    if (i === selected && !open && !over) b.classList.add("selected");
-    const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
-    b.classList.toggle("two", /\s/.test(t.textContent));
-    b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map(widthOf)));
-    const kind = TEAM[s.key[i]] || (s.key[i] === "coal" ? "Kohle" : "Schneemann");
-    b.setAttribute("aria-label", w + (open || seeAll ? `, ${kind}` : "") + (open ? " (aufgedeckt)" : over ? " (erst am Ende aufgedeckt)" : ""));
+    const b = makeCard(w, s.key[i], { open, see: seeAll, fresh: fresh(i), selected: i === selected && !over, over });
     b.addEventListener("click", () => {
       if (open || over) return;
       if (!canGuess) { toast(chief ? "Als Chef gibst du nur Hinweise." : s.clue ? "Gerade ist das andere Team dran." : "Erst kommt der Hinweis vom Chef."); return; }
@@ -672,6 +677,7 @@ function render() {
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
   $("endTurnBtn").hidden = !canGuess;
+  tutorial.notice(!$("clueForm").hidden || canGuess ? "Im Spiel bist du gerade dran." : s.winner ? "" : "Im Raum läuft gerade eine Runde.");
   $("takeChiefBtn").hidden = !(online && !s.winner && !chief && !hasChief(s, team) && (!two || pairMayLead(s, myId, two)));
   $("takeChiefBtn").textContent = two ? "Beide Chefs übernehmen" : "Chef übernehmen";
   $("takeChiefText").hidden = $("takeChiefBtn").hidden || s.turn === team && !s.clue; // sonst steht es schon oben
@@ -840,11 +846,19 @@ function renderWait() {
   $("waitFree").textContent = `Noch ohne Team: ${free.map((p) => p.name).join(", ")}`;
   $("startHint").textContent = lack.length ? `Es fehlt noch ${lack.join(", ")}.` : "Alles bereit! Einer tippt, dann geht es für alle los.";
   $("startBtn").classList.toggle("primary", !lack.length);
+  $("waitTut").textContent = chief ? "Zum ersten Mal Chef? Kurz üben" : "Neu hier? Kurz üben";
+  tutorial.notice("");
   $("topicSum").textContent = topics.length === TOPICS.length ? "alle Themen" : topics.length === 1 ? "1 Thema" : `${topics.length} Themen`;
 }
 $("waitTeams").addEventListener("click", (e) => {
   const b = e.target.closest("[data-seat]"); if (b) takeSeat(b.dataset.side, b.dataset.seat);
 });
+
+/* ---------- Tutorial ---------- */
+const tutorial = createTutorial({ $, makeCard, screens: ["lobby", "wait", "game"] });
+$("lobbyTut").addEventListener("click", () => tutorial.show());
+$("waitTut").addEventListener("click", () => tutorial.show(!myTeam() ? null : isChief() ? "chief" : "agent"));
+$("helpTut").addEventListener("click", () => { $("helpDlg").close(); tutorial.show(); });
 
 /* ---------- Zwei Personen an diesem Gerät ---------- */
 const NO_MIX = "Beide Spione oder beide Chefs, nur gemischt geht nicht.";
