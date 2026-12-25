@@ -121,6 +121,9 @@ body { background: #161f5c; }
 .logo { width: 118px; height: 118px; background-image: url(img/schneemann.svg); filter: drop-shadow(0 6px 0 #0003); }
 h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 600; text-shadow: 0 2px 0 #3a1f6b; }
 .form { background: #fff; color: #1c2250; padding: 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; }
+.hint { margin: -6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.35; } .hint.mid { text-align: center; margin-top: -3px; } .size-pick .hint { margin: 0; }
+#twoSeg[hidden] + .hint { display: none; }
+@media (max-width: 600px) { .lobby { padding-top: 3vh; } .lobby .logo { width: 84px; height: 84px; } .hint.extra { display: none; } } /* „Mitspielen“ bleibt ohne Scrollen sichtbar */
 .how { background: #fff; color: #1c2250; padding: 16px 18px 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; margin-top: 14px; text-align: left; }
 .how h2 { font-size: 21px; line-height: 1.2; margin: 0 0 10px; }
 .how ol { list-style: none; counter-reset: how; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }

@@ -27,21 +27,27 @@
       <form id="joinForm" class="form">
         <p id="inviteNote" class="invite-note" hidden></p>
         <div class="seg" id="twoSeg" role="group" aria-label="Wie viele spielen an diesem Gerät?" hidden><button type="button" data-two="0">Ein Spieler</button><button type="button" data-two="1">Zwei Spieler</button></div>
+        <p class="hint">„Zwei Spieler“: Ihr teilt euch dieses Gerät.</p>
         <label><span id="nameLabel">Dein Name</span>
-          <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga">
+          <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga" aria-describedby="nameHint">
         </label>
+        <p class="hint extra" id="nameHint">So sehen dich die anderen im Spiel.</p>
         <label id="name2Label" hidden>Zweite Person
           <input id="name2Input" maxlength="20" autocomplete="off" required disabled placeholder="z. B. Onkel Bernd">
           <span class="small">Ihr kommt in verschiedene Teams. Tauschen könnt ihr im Warteraum.</span>
         </label>
         <label>Raum
-          <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
+          <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off" aria-describedby="roomHint">
         </label>
+        <p class="hint" id="roomHint">Gleicher Raumname = ihr spielt zusammen.</p>
         <button class="btn primary" id="joinBtn" type="submit">Mitspielen</button>
+        <p class="hint mid">Danach wählst du dein Team.</p>
         <button class="btn tut-btn" id="lobbyTut" type="button">Neu hier? Kurz üben</button>
+        <p class="hint mid">Kleine Übungsrunde, nur für dich allein.</p>
         <div class="size-pick" role="group" aria-label="Schriftgröße">
           <span>Schriftgröße</span>
           <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
+          <p class="hint">Gilt nur auf diesem Gerät.</p>
         </div>
       </form>
       <section id="roomBox" class="rooms" aria-labelledby="roomTitle" hidden>
