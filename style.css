@@ -169,7 +169,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span, .tut-coach, .tut-clue, .tut-notice { zoom: var(--s); }
+.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span, .tut-coach, .tut-clue, .tut-notice, .pick-bar { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -295,6 +295,25 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 @keyframes fly { 0% { transform: translateY(60vh) scale(.5); opacity: 0; } 12% { opacity: 1; } 45% { transform: translate(18px, 8vh) scale(1.1); } 75% { opacity: 1; } 100% { transform: translate(-12px, -45vh); opacity: 0; } }
 @keyframes fly-side { from { transform: translateX(80vw); } to { transform: translateX(calc(-30vw - 100% - 20px)); } }
 
+/* Vormerken: Namen unten auf der Karte. Die Leiste klebt am unteren Rand, solange ihr Platz unter dem Brett nicht zu sehen ist. */
+.marks { position: absolute; z-index: 2; left: 3px; right: 3px; bottom: 3px; display: flex; justify-content: center; gap: 0 .35em; padding: 1px 4px; border-radius: 7px; background: #1c2250; color: #fff; font: 700 clamp(10px, 15cqi, 17px)/1.3 var(--body); pointer-events: none; }
+.marks b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .marks i { font-style: normal; flex: none; }
+.marks.all { background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; }
+.board:not(.chief) .card.marked:not(.revealed) span { padding-bottom: 20cqi; }
+[data-size="1"] .marks { font-size: clamp(11px, 18cqi, 21px); } [data-size="2"] .marks { font-size: clamp(12px, 21cqi, 25px); }
+.pick-bar { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; padding: 10px 12px 14px; border-radius: 18px; background: #1a1f5e; box-shadow: 0 0 0 3px var(--gold), 0 8px 20px #0008; }
+.pick-bar p { grid-column: 1 / -1; margin: 0; text-align: center; line-height: 1.3; overflow-wrap: anywhere; } .pick-bar p b { display: block; font: 600 21px/1.2 var(--display); color: var(--gold); }
+.pick-bar .btn { padding: 8px 10px; } .pick-bar .btn:not(.primary) { background: #fff; color: #1c2250; }
+
+/* Team-Chat */
+#chatBtn:not(.primary) { background: #e6e9ff; color: #1c2250; }
+.chat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.chat-list li { justify-self: start; max-width: 88%; padding: 5px 12px 7px; border-radius: 4px 14px 14px; background: #eef0ff; line-height: 1.3; overflow-wrap: anywhere; }
+.chat-list b { display: block; font-size: 13px; } .chat-list .me { justify-self: end; border-radius: 14px 4px 14px 14px; background: #ffe9a8; }
+.chat-list .none { background: none; padding: 0; }
+.chat-form { display: flex; gap: 8px; margin-top: 10px; } .chat-form input { flex: 1; } .panel .chat-form .btn { width: auto; flex: none; margin: 0; padding: 8px 16px; }
+#chatHint { margin: 8px 0 0; }
+
 /* Titel der Runde */
 .title-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .title-list li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: #eef0ff; }
@@ -356,11 +375,13 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
   .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
   .note { justify-self: center; align-self: start; }
   .game { max-width: 1800px; height: 100vh; height: 100dvh; min-height: 560px; padding: 14px 22px 18px; display: grid; gap: 14px 20px;
-    grid-template: "top top" auto "board status" auto "board actions" auto "board react" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
+    grid-template: "top top" auto "board status" auto "board pick" auto "board actions" auto "board react" auto "board panels" minmax(0, 1fr) / minmax(0, 1fr) clamp(330px, calc(25vw * var(--s)), 520px); }
   [data-size="2"] .game { padding-left: 22px; padding-right: 22px; }
   .top { grid-area: top; flex-wrap: nowrap; } .brand { font-size: 34px; }
   .score { order: 0; width: min(560px, 45vw); flex: none; }
   .status { grid-area: status; margin: 0; } .actions { grid-area: actions; margin: 0; } .actions:not(:has(> :not([hidden]))) { display: none; }
+  .pick-bar { grid-area: pick; position: static; margin: 0; } #chatBtn { display: none; }
+  .board:not(.chief) .card.marked:not(.revealed) span { padding-bottom: 18cqh; }
   .turn { font-size: 23px; } .clue b { font-size: 32px; }
   #gameReact { grid-area: react; } .game .react-bar { margin: 0; }
   .panels { grid-area: panels; margin: 0; overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: start; border-radius: 18px; }

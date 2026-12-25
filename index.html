@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -142,6 +142,12 @@
       <div id="board" class="board" role="grid" aria-label="Spielfeld"></div>
     </section>
 
+    <div id="pickBar" class="pick-bar" role="group" aria-label="Ausgewählte Karte" hidden>
+      <p><b id="pickWord"></b> <span id="pickWho"></span></p>
+      <button class="btn primary" id="pickMark" type="button"></button>
+      <button class="btn" id="pickOpen" type="button">Aufdecken</button>
+    </div>
+
     <section class="actions">
       <form id="clueForm" class="clue-form" hidden>
         <input id="clueWord" maxlength="30" placeholder="Hinweis (ein Wort)" required autocomplete="off">
@@ -153,6 +159,7 @@
         <button class="btn primary" type="submit">Hinweis geben</button>
       </form>
       <button class="btn" id="endTurnBtn" type="button" hidden>Zug beenden</button>
+      <button class="btn" id="chatBtn" type="button" hidden></button>
       <p id="takeChiefText" class="take-chief" hidden></p>
       <button class="btn primary" id="takeChiefBtn" type="button" hidden>Chef übernehmen</button>
     </section>
@@ -163,6 +170,16 @@
       <div class="panel" id="gameTitles" hidden>
         <h2>Titel der Runde</h2>
         <ul id="titleList" class="title-list"></ul>
+      </div>
+
+      <div class="panel" id="chatBox" hidden>
+        <h2 id="chatTitle">Team-Chat</h2>
+        <ul id="chatList" class="chat-list" role="log" aria-labelledby="chatTitle" tabindex="0"></ul>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" maxlength="200" placeholder="Nachricht ans Team" aria-label="Nachricht ans Team" autocomplete="off" enterkeyhint="send">
+          <button class="btn primary" type="submit">Senden</button>
+        </form>
+        <p class="small" id="chatHint"></p>
       </div>
 
       <div class="panel">
@@ -260,6 +277,7 @@
       <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat genau einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
       <li>Der Chef des Teams am Zug gibt <b>ein Wort und eine Zahl</b>, z. B. „Winter 2“.</li>
       <li>Die Spione tippen eine Karte an und tippen zum Aufdecken noch einmal. Richtig: weiterraten (bis Zahl + 1). Falsch: der Zug endet.</li>
+      <li>Seid ihr <b>mehrere Spione</b>? Tippe eine Karte an und dann auf „Vormerken“. Dein Team sieht deinen Namen auf der Karte. Im <b>Team-Chat</b> könnt ihr euch absprechen, der Chef liest nur mit.</li>
       <li><b class="t-neutral">Schneemann</b> = neutral, Zug endet. <b class="t-coal">Kohle</b> = sofort verloren!</li>
       <li>Wer zuerst alle eigenen Karten findet, gewinnt. Jeder im Siegerteam bekommt einen <b>Punkt</b>.</li>
       <li>Wer mag, schaltet den <b>Timer</b> ein. Ist die Ratezeit um, ist das andere Team dran. Der Chef darf überziehen.</li>
@@ -312,6 +330,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>
