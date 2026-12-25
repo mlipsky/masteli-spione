@@ -1,4 +1,4 @@
-/* Großes Finale: Beim Sieg Feuerwerk über dem Winterdorf, bei der Kohle wird es dunkel und der Schneemann guckt traurig.
+/* Großes Finale: Beim Sieg Feuerwerk über dem Winterdorf, bei der Verliererkarte wird es dunkel und die neutrale Figur guckt traurig.
    Läuft ein paar Sekunden auf einer eigenen Bühne vor dem Spiel und macht dann den Karten Platz. Antippen beendet es sofort. */
 const LENGTH = { win: 6000, coal: 5500 }, CALM = 3500, AFTER_CARD = 900; // erst die letzte Karte zeigen
 const COLORS = { red: ["#ff8a70", "#ffd257", "#fff"], green: ["#7fd3e8", "#ffd257", "#fff"] };

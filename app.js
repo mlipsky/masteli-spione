@@ -6,14 +6,16 @@ import { createRooms } from "./rooms.js?v=3";
 import { createFinale } from "./finale.js";
 import { createReactions, reactKey } from "./reactions.js";
 import { qrSvg } from "./qr.js";
-import { createTutorial } from "./tutorial.js?v=2";
+import { createTutorial } from "./tutorial.js?v=3";
 import { clueWords, MANY_WORDS } from "./clue.js";
 import { addMessage, createTeam } from "./team.js";
 
 /* ---------- kleine Helfer ---------- */
 const $ = (id) => document.getElementById(id);
 const other = (t) => (t === "red" ? "green" : "red");
-const TEAM = { red: "Glühwein", green: "Tanne" };
+const SEASON = window.SEASON; // jahreszeit.js: Namen für Teams und Karten
+const TEAM = { red: SEASON.red, green: SEASON.green };
+const XMAS = SEASON.christmas ? " Frohe Weihnachten!" : "";
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -73,7 +75,7 @@ function applyReveal(s, i, team, name, id = myId) {
   const switchTurn = () => passTurn(s);
   if (k === "coal") {
     s.winner = other(team);
-    s.log = [...s.log, { team, text: `${name} deckt „${w}“ auf – Kohle! Team ${TEAM[other(team)]} gewinnt.` }];
+    s.log = [...s.log, { team, text: `${name} deckt „${w}“ auf – ${SEASON.coal}! Team ${TEAM[other(team)]} gewinnt.` }];
   } else if (k === team) {
     s.log = [...s.log, { team, text: `${name}: „${w}“ – Treffer!` }];
     if (s.clue.id) {
@@ -83,7 +85,7 @@ function applyReveal(s, i, team, name, id = myId) {
     if (left(s, team) === 0) s.winner = team;
     else if (--s.guessesLeft <= 0) switchTurn();
   } else {
-    const what = k === "neutral" ? "Schneemann" : `Karte von Team ${TEAM[k]}`;
+    const what = k === "neutral" ? SEASON.neutral : `Karte von Team ${TEAM[k]}`;
     s.log = [...s.log, { team, text: `${name}: „${w}“ – ${what}.` }];
     if (k !== "neutral" && left(s, k) === 0) s.winner = k; else switchTurn();
   }
@@ -138,11 +140,11 @@ function titlesOf(s) {
   const clue = s.bestClue;
   if (clue && clue.hits > 1) add("💡", "Hinweis-Genie", [clue], `${clue.hits} Treffer mit „${clue.word}“`);
   add("🎯", "Treffsicher", people.filter((x) => x.hit > 1 && x.hit === x.all && !named.has(x.id)), "kein einziger Fehlgriff");
-  add("coal", "Kohlenkönig", people.filter((x) => x.coal), "sorgt für einen warmen Ofen");
+  add("coal", SEASON.coalTitle[0], people.filter((x) => x.coal), SEASON.coalTitle[1]);
   const [givers, gifts] = top("gift", 1);
-  add("🎁", "Wichtel", givers, `${each(givers)}${cardsText(gifts)} ans andere Team verschenkt`);
+  add("🎁", SEASON.gift, givers, `${each(givers)}${cardsText(gifts)} ans andere Team verschenkt`);
   const [friends, men] = top("neutral", 2);
-  add("neutral", "Schneemann-Fan", friends, `${each(friends)}${men} Schneemänner getroffen`);
+  add("neutral", `${SEASON.neutral}${SEASON.it === "Sie" ? "n" : ""}-Fan`, friends, `${each(friends)}${men} ${SEASON.neutrals} getroffen`);
   const rest = Object.entries(s.players).filter(([id, p]) => p.name && p.round === s.id && !named.has(id)).map(([id, p]) => ({ id, name: p.name }));
   if (rest.length) list.push({ icon: "🤫", title: rest.length > 1 ? "Geheime Helfer" : "Geheime Hilfe", names: rest.map((x) => x.name).join(", "), text: "unauffällig mitgedacht" });
   return list;
@@ -402,6 +404,7 @@ $("twoSeg").hidden = !online;
 $("name2Input").value = store.get("msl-name2", "");
 $("twoSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { twoOn = b.dataset.two === "1"; renderTwo(); } });
 renderTwo();
+$("waitRed").setAttribute("aria-label", `Team ${TEAM.red}`); $("waitGreen").setAttribute("aria-label", `Team ${TEAM.green}`);
 
 const roomName = (text) => text.trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g, "-").slice(0, 24);
 
@@ -414,7 +417,7 @@ if (invited && online) {
   $("inviteNote").hidden = false;
 }
 function renderInvite() {
-  const link = inviteLink(), text = `Spielst du mit? MaSteLi – Die Weihnachtsspione, Raum „${room}“. Einfach hier tippen: ${link}`;
+  const link = inviteLink(), text = `Spielst du mit? ${SEASON.title}, Raum „${room}“. Einfach hier tippen: ${link}`;
   document.querySelectorAll(".wa-btn").forEach((a) => { a.href = `https://wa.me/?text=${encodeURIComponent(text)}`; });
   $("qr").innerHTML = qrSvg(link); $("inviteRoom").textContent = `Raum „${room}“`;
 }
@@ -526,9 +529,9 @@ function onState(s) {
 
 function finaleOf(s) {
   const coal = s.key.findIndex((k, i) => k === "coal" && s.revealed[i]), team = s.winner, wins = `Team\u00a0${TEAM[team]} gewinnt!`;
-  if (coal >= 0) return { team, coal: true, title: "Oh nein, die Kohle!", text: `Sie steckte hinter „${s.words[coal]}“. ${wins}` };
-  if (pairId()) return { team, title: wins, text: `Glückwunsch, ${state.players[[myId, pairId()].find((id) => state.players[id].team === team)].name}! Frohe Weihnachten!` };
-  return { team, title: wins, text: !online || myTeam() === team ? "Glückwunsch und frohe Weihnachten!" : "Gut gespielt! Frohe Weihnachten!" };
+  if (coal >= 0) return { team, coal: true, title: `Oh nein, die ${SEASON.coal}!`, text: `Sie steckte hinter „${s.words[coal]}“. ${wins}` };
+  if (pairId()) return { team, title: wins, text: `Glückwunsch, ${state.players[[myId, pairId()].find((id) => state.players[id].team === team)].name}!${XMAS}` };
+  return { team, title: wins, text: !online || myTeam() === team ? (XMAS ? "Glückwunsch und frohe Weihnachten!" : "Glückwunsch!") : `Gut gespielt!${XMAS}` };
 }
 
 const clueKey = (s) => (s && s.clue ? `${s.turn}|${s.clue.word}|${s.clue.num}` : "");
@@ -606,7 +609,7 @@ function makeCard(w, kind, { open, see, fresh, selected, over }) {
   const t = document.createElement("span"); t.textContent = splitWord(w); b.prepend(t);
   b.classList.toggle("two", /\s/.test(t.textContent));
   b.style.setProperty("--len", Math.max(5, ...t.textContent.replace(/-/g, "- ").split(/\s+/).map(widthOf)));
-  const name = TEAM[kind] || (kind === "coal" ? "Kohle" : "Schneemann");
+  const name = TEAM[kind] || SEASON[kind];
   b.setAttribute("aria-label", w + (open || see ? `, ${name}` : "") + (open ? " (aufgedeckt)" : over ? " (erst am Ende aufgedeckt)" : ""));
   return b;
 }
@@ -645,7 +648,7 @@ function render() {
   const st = $("status");
   st.className = "status " + (s.winner ? "win" : s.turn);
   if (s.winner) {
-    $("turnText").textContent = `Team ${TEAM[s.winner]} gewinnt! Frohe Weihnachten!`;
+    $("turnText").textContent = `Team ${TEAM[s.winner]} gewinnt!${XMAS}`;
     $("clueText").textContent = online ? "Unten geht es weiter: neues Spiel oder zurück in den Warteraum." : "Unten „Neues Spiel starten“ für die nächste Runde.";
     $("clueText").append(make("div", "legend", "✓ = im Spiel aufgedeckt"));
   } else {
@@ -727,7 +730,7 @@ function render() {
   const titles = online ? titlesOf(s) : [];
   $("gameTitles").hidden = !titles.length;
   $("titleList").replaceChildren(...titles.map((t) => {
-    const li = make("li"), svg = { coal: "kohle", neutral: "schneemann" }[t.icon], icon = make("i", "", svg ? "" : t.icon);
+    const li = make("li"), svg = { coal: SEASON.coalFile, neutral: SEASON.neutralFile }[t.icon], icon = make("i", "", svg ? "" : t.icon);
     if (svg) icon.style.backgroundImage = `url(img/${svg}.svg)`;
     icon.setAttribute("aria-hidden", "true");
     const p = make("div"); p.append(make("b", "", t.title), make("strong", "", t.names), make("span", "", t.text));
