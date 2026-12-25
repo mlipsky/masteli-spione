@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -23,30 +23,45 @@
     <div class="lobby-card">
       <div class="logo" aria-hidden="true"></div>
       <h1>MaSteLi<span>Die Weihnachtsspione</span></h1>
-      <p class="lead">Maslo · Steffens · Lipsky – zwei Teams, 25 Wörter, ein Hinweis pro Zug.</p>
+      <p class="lead">Maslo · Steffens · Lipsky<br>Wer findet zuerst alle Wörter?</p>
       <form id="joinForm" class="form">
         <p id="inviteNote" class="invite-note" hidden></p>
         <div class="seg" id="twoSeg" role="group" aria-label="Wie viele spielen an diesem Gerät?" hidden><button type="button" data-two="0">Ein Spieler</button><button type="button" data-two="1">Zwei Spieler</button></div>
+        <p class="hint">„Zwei Spieler“: Ihr teilt euch dieses Gerät.</p>
         <label><span id="nameLabel">Dein Name</span>
-          <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga">
+          <input id="nameInput" maxlength="20" autocomplete="nickname" required placeholder="z. B. Oma Helga" aria-describedby="nameHint">
         </label>
+        <p class="hint extra" id="nameHint">So sehen dich die anderen im Spiel.</p>
         <label id="name2Label" hidden>Zweite Person
           <input id="name2Input" maxlength="20" autocomplete="off" required disabled placeholder="z. B. Onkel Bernd">
           <span class="small">Ihr kommt in verschiedene Teams. Tauschen könnt ihr im Warteraum.</span>
         </label>
         <label>Raum
-          <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
+          <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off" aria-describedby="roomHint">
         </label>
+        <p class="hint" id="roomHint">Gleicher Raumname = ihr spielt zusammen.</p>
         <button class="btn primary" id="joinBtn" type="submit">Mitspielen</button>
+        <p class="hint mid">Danach wählst du dein Team.</p>
         <button class="btn tut-btn" id="lobbyTut" type="button">Neu hier? Kurz üben</button>
+        <p class="hint mid">Kleine Übungsrunde, nur für dich allein.</p>
         <div class="size-pick" role="group" aria-label="Schriftgröße">
           <span>Schriftgröße</span>
           <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
+          <p class="hint">Gilt nur auf diesem Gerät.</p>
         </div>
       </form>
       <section id="roomBox" class="rooms" aria-labelledby="roomTitle" hidden>
         <h2 id="roomTitle">Offene Räume</h2>
         <ul id="roomList"></ul>
+      </section>
+      <section class="how" aria-labelledby="howTitle">
+        <h2 id="howTitle">So funktioniert's</h2>
+        <ol>
+          <li><b>25 Wörter liegen aus.</b> Nur die zwei Chefs sehen, welche davon zu <span class="t-red">Glühwein</span> und welche zu <span class="t-green">Tanne</span> gehören.</li>
+          <li><b>Der Chef gibt einen Hinweis:</b> ein Wort und eine Zahl. „Winter 2“ heißt: Zwei Wörter passen zu Winter.</li>
+          <li><b>Sein Team rät.</b> Wer zuerst alle eigenen Wörter findet, gewinnt. Wer die <span class="t-coal">Kohle</span> erwischt, verliert sofort.</li>
+        </ol>
+        <button class="btn help-btn" type="button">Alle Regeln</button>
       </section>
       <p id="modeNote" class="note"></p>
       <button id="adminBtn" class="admin-link" type="button" hidden>Admin</button>
@@ -337,6 +352,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
 </body>
 </html>

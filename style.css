@@ -121,6 +121,15 @@ body { background: #161f5c; }
 .logo { width: 118px; height: 118px; background-image: url(img/schneemann.svg); filter: drop-shadow(0 6px 0 #0003); }
 h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 600; text-shadow: 0 2px 0 #3a1f6b; }
 .form { background: #fff; color: #1c2250; padding: 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; }
+.hint { margin: -6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.35; } .hint.mid { text-align: center; margin-top: -3px; } .size-pick .hint { margin: 0; }
+#twoSeg[hidden] + .hint { display: none; }
+@media (max-width: 600px) { .lobby { padding-top: 3vh; } .lobby .logo { width: 84px; height: 84px; } .hint.extra { display: none; } } /* „Mitspielen“ bleibt ohne Scrollen sichtbar */
+.how { background: #fff; color: #1c2250; padding: 16px 18px 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; margin-top: 14px; text-align: left; }
+.how h2 { font-size: 21px; line-height: 1.2; margin: 0 0 10px; }
+.how ol { list-style: none; counter-reset: how; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.how li { counter-increment: how; position: relative; padding-left: 42px; line-height: 1.4; }
+.how li::before { content: counter(how); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 700 17px/1 var(--display); }
+.how li span { font-weight: 700; white-space: nowrap; } .how .btn { width: 100%; }
 .rooms { background: #fff; color: #1c2250; padding: 16px 18px; border-radius: 24px; box-shadow: 0 12px 30px #1b1f5a66; margin-top: 14px; text-align: left; }
 .rooms h2 { font-size: 21px; line-height: 1.2; margin: 0 0 8px; }
 .rooms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -173,7 +182,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span, .tut-coach, .tut-clue, .tut-notice, .pick-bar { zoom: var(--s); }
+.form, .how, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span, .tut-coach, .tut-clue, .tut-notice, .pick-bar { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -376,8 +385,9 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
   .form { grid-column: 2; grid-row: 1 / span 4; padding: 26px; }
   .lobby-card:has(> .rooms:not([hidden])) .form { align-self: end; }
   .lobby-card > .rooms { grid-column: 2; grid-row: 5 / span 2; align-self: start; max-height: 40vh; overflow: auto; } .lobby-card > .admin-link { justify-self: center; }
-  .logo { width: min(260px, 32vh); height: min(260px, 32vh); align-self: end; }
-  h1 { font-size: 104px; } h1 span { font-size: 38px; }
+  .logo { width: min(170px, 19vh); height: min(170px, 19vh); align-self: end; }
+  h1 { font-size: 96px; } h1 span { font-size: 36px; }
+  .how { margin-top: 18px; padding: 18px 22px 20px; } .how .btn { width: auto; }
   .lead { font-size: 19px; max-width: none; justify-self: center; background: #1c2250d9; border-radius: 12px; padding: 6px 14px; text-shadow: none; margin-bottom: 0; }
   .note { justify-self: center; align-self: start; }
   .game { max-width: 1800px; height: 100vh; height: 100dvh; min-height: 560px; padding: 14px 22px 18px; display: grid; gap: 14px 20px;
