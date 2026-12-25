@@ -5,6 +5,8 @@ Familien-Wortspiel der Maslos, Steffens und Lipskys: zwei Teams (Glühwein & Tan
 ## Spielen
 Link öffnen → Name und Raum (z. B. `weihnachten`) eingeben → im Warteraum Team wählen, pro Team wird einer Chef → „Runde starten“. Alle im selben Raum sehen dasselbe Brett. Ist ein Chef gerade nicht da, kann jemand aus seinem Team übernehmen. Wer später kommt, landet direkt in der laufenden Runde.
 
+**Üben:** „Kurz üben“ auf der Startseite, im Warteraum und unter „Regeln“ öffnet eine kleine Übungsrunde zum Mitmachen, als Spion oder als Chef. Sie läuft nur auf dem eigenen Gerät.
+
 **Punkte:** Jeder im Siegerteam bekommt pro gewonnener Runde einen Punkt. Der Stand bleibt im Raum, bis jemand auf „Punkte zurücksetzen“ tippt.
 **Timer:** Im Warteraum oder im Spiel einschaltbar (1, 2 oder 3 Minuten oder eine eigene Zeit von 10 Sekunden bis 30 Minuten, je Hinweis und je Raten), sonst aus. Ist die Ratezeit um, ist das andere Team dran, ohne Strafkarte. Beim Hinweis kommt nur „Zeit ist um“, der Zug bleibt beim Team.
 **Zu zweit an einem Gerät:** Auf der Startseite „Zwei Spieler“ wählen und beide Namen eingeben oder später im Warteraum oder im Spiel auf „Zweite Person an diesem Gerät“ tippen. Beide spielen in verschiedenen Teams, das Gerät spielt immer für das Team am Zug. Beide sind Spione oder beide Chefs. Gemischt geht nicht, weil der Spion sonst die Lösung sieht. Punkte und Titel zählen einzeln.
@@ -31,5 +33,6 @@ Ohne diese Schritte läuft das Spiel normal, nur ohne Raumliste. `database.rules
 - Farben & Look: `style.css`, Bilder in `img/` (nach Änderungen in `index.html` das `?v=` bei `style.css` und `app.js` erhöhen)
 - Schriftgröße: jeder für sich auf der Startseite oder im Spiel über „AA“
 - Spieltöne: `sounds.js` (an/aus über das Lautsprecher-Symbol oben im Spiel)
+- Tutorial: `tutorial.js` (Übungsbrett und alle Texte)
 - Finale: `finale.js`, Emojis: `reactions.js`, Titel: `titlesOf` in `app.js`
 - Eigene Familienwörter lassen sich auch direkt im Spiel unter „Neue Runde“ eingeben.

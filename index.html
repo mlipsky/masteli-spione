@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -38,6 +38,7 @@
           <input id="roomInput" maxlength="24" required value="weihnachten" autocapitalize="off">
         </label>
         <button class="btn primary" id="joinBtn" type="submit">Mitspielen</button>
+        <button class="btn tut-btn" id="lobbyTut" type="button">Neu hier? Kurz üben</button>
         <div class="size-pick" role="group" aria-label="Schriftgröße">
           <span>Schriftgröße</span>
           <div class="seg" id="sizeSeg"><button type="button" data-size="0">Normal</button><button type="button" data-size="1">Groß</button><button type="button" data-size="2">Sehr groß</button></div>
@@ -68,6 +69,7 @@
         <section id="waitRed" class="team red" aria-label="Team Glühwein"></section>
         <section id="waitGreen" class="team green" aria-label="Team Tanne"></section>
       </div>
+      <button class="btn tut-btn" id="waitTut" type="button">Neu hier? Kurz üben</button>
       <p id="waitFree" class="wait-free" hidden></p>
       <div id="waitPair"><div id="pairBox" class="pair" hidden>
         <div id="pairOn" hidden>
@@ -222,9 +224,37 @@
     </section>
   </div>
 
+  <!-- Tutorial (tutorial.js) -->
+  <section id="tutorial" class="tut" role="dialog" aria-modal="true" aria-labelledby="tutTitle" hidden>
+    <div class="tut-in">
+      <header class="top">
+        <div class="brand">Übungsrunde</div>
+        <button class="btn ghost" id="tutClose" type="button">Schließen</button>
+      </header>
+      <div id="tutNotice" class="tut-notice" role="status" hidden><span id="tutNoticeText"></span> <button class="btn primary" id="tutBack" type="button">Zum Spiel</button></div>
+      <div class="tut-coach">
+        <div aria-live="polite">
+          <h2 id="tutTitle"></h2>
+          <div id="tutText"></div>
+        </div>
+        <form id="tutForm" class="clue-form" hidden>
+          <input id="tutWord" maxlength="30" placeholder="Hinweis (ein Wort)" aria-label="Hinweis (ein Wort)" required autocomplete="off">
+          <select id="tutNum" aria-label="Anzahl"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          <button class="btn primary" type="submit">Hinweis geben</button>
+        </form>
+        <div id="tutBtns" class="tut-btns"></div>
+      </div>
+      <div class="tut-play">
+        <div id="tutClue" class="tut-clue clue" hidden></div>
+        <div id="tutBoard" class="board" role="group" aria-label="Übungsbrett"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Dialoge -->
   <dialog id="helpDlg">
     <h2>So geht's</h2>
+    <button class="btn ghost" id="helpTut" type="button">Kurz üben, als Spion oder Chef</button>
     <ol>
       <li>Alle treffen sich im <b>Warteraum</b> und wählen ihr Team. Einer tippt auf „Runde starten“.</li>
       <li>Zwei Teams: <b class="t-red">Glühwein</b> und <b class="t-green">Tanne</b>. Jedes Team hat genau einen <b>Chef</b>, der von jeder Karte sieht, zu wem sie gehört. Jede Seite hat ein eigenes <b>Bild und Muster</b>, nicht nur eine Farbe.</li>
@@ -282,6 +312,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>

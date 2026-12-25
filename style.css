@@ -169,7 +169,7 @@ h1 { text-shadow: 0 4px 0 #3a1f6b; } h1 span { color: var(--gold); font-weight: 
 
 /* Schriftgröße (Startseite oder „AA“ im Spiel). Lange Wörter trennt app.js dann früher. */
 :root { --s: 1; } :root[data-size="1"] { --s: 1.18; } :root[data-size="2"] { --s: 1.36; }
-.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span { zoom: var(--s); }
+.form, .rooms, .lead, .note, .status, .actions, .panel, .toast, dialog, .wait-head, .wait-main, .wait-start, .wait-side > .btn, .react-bar, .finale-text span, .tut-coach, .tut-clue, .tut-notice { zoom: var(--s); }
 .size-pick { display: grid; gap: 6px; font-weight: 600; }
 .size-pick .seg { grid-template-columns: repeat(3, 1fr); margin: 0; }
 .size-pick .seg button { padding: 4px; }
@@ -322,8 +322,27 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } }
 @keyframes sigh { 50% { transform: scaleY(.96) rotate(-2deg); } }
 
+/* Tutorial (tutorial.js): Übungsbrett mit 4 × 3 Karten, darüber (am PC rechts daneben) die Erklärung */
+.practice { overflow: hidden; }
+.tut { position: fixed; inset: 0; z-index: 9; overflow: auto; background: #161f5c var(--sky) center bottom / cover no-repeat; }
+.tut-in { max-width: 620px; margin: 0 auto; display: grid; gap: 12px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.tut-coach { background: #fff; color: #1c2250; border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 6px 0 #0003; }
+.tut-coach h2 { margin: 0 0 6px; font-size: 25px; line-height: 1.15; }
+.tut-coach p { margin: 0 0 8px; } .tut-coach ul { margin: 0 0 8px; padding-left: 20px; }
+.tut-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; } .tut-btns:empty { display: none; }
+.tut-coach .clue-form { margin-top: 10px; }
+.tut-coach .btn:not(.primary) { background: #e6e9ff; color: #1c2250; }
+.tut-clue { text-align: center; margin-bottom: 12px; padding: 6px 14px 8px; border-radius: 14px; background: #1a1f5ee6; font-weight: 600; }
+.tut-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 12px 14px; border-radius: 14px; background: #1a1f5ee6; font-weight: 600; } .tut-notice .btn { flex: none; }
+.tut .board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tut .card.found { outline: 4px solid var(--gold); outline-offset: 0; }
+.tut .card.found::after { content: "✓"; position: absolute; z-index: 2; bottom: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 2px #1c2250; font: 700 16px/1 var(--body); }
+.form .tut-btn { background: #e6e9ff; color: #1c2250; margin-top: 0; min-height: 48px; font-size: 17px; }
+.wait-main > .tut-btn { width: 100%; margin-top: 14px; background: #e6e9ff; color: #1c2250; }
+#helpDlg .btn { width: 100%; margin-top: 8px; }
+
 /* Laptop und PC: Brett links über die volle Höhe, Hinweis und Tafeln rechts */
-@media (orientation: landscape) { .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } .finale { background-image: url(img/dorf-breit.svg); } }
+@media (orientation: landscape) { .tut { background-image: url(img/dorf-breit.svg); } .scene { background: url(img/dorf-breit.svg) center bottom / cover no-repeat; } .finale { background-image: url(img/dorf-breit.svg); } }
 @media (min-width: 1000px) and (min-height: 560px) {
   .over .card.revealed::after { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 23px; }
   .lobby { align-items: center; padding: 4vh 5vw; background-size: 130px; background-position: right 6vw top 8vh; }
@@ -364,4 +383,12 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
   .wait-main { grid-area: main; } .wait-start { grid-area: start; margin: 0; } .wait-side { grid-area: side; }
   .wait-teams { gap: 20px; } .team { padding: 20px 18px 18px; gap: 12px; } .team h2 { font-size: 30px; } .team h2::before { width: 92px; height: 92px; }
   .seat { padding: 12px 16px 14px; } .who { font-size: 20px; }
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .tut-in { max-width: 1400px; min-height: 100%; padding: 18px 28px 28px; gap: 16px 24px; align-content: start; align-items: start; grid-template-columns: minmax(0, 1fr) clamp(360px, calc(27vw * var(--s)), 560px); }
+  .tut-in > .top, .tut-notice { grid-column: 1 / -1; }
+  .tut-coach { grid-column: 2; padding: 20px 22px 22px; font-size: 18px; } .tut-coach h2 { font-size: 30px; }
+  .tut-play { grid-column: 1; grid-row: 3; } .tut-coach { grid-row: 3; }
+  .tut .board { height: min(72vh, 760px); }
+  .tut-in:has(> .tut-play > .board[hidden]) { max-width: 660px; grid-template-columns: minmax(0, 1fr); } .tut-in:has(> .tut-play > .board[hidden]) .tut-coach { grid-column: 1; }
 }
