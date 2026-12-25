@@ -512,7 +512,7 @@ function onState(s) {
   if (state.id !== prevId) { selected = -1; lastLog = state.log.length; topics = topicsOf(state); }
   if (waiting(state)) topics = picked(state);
   renderTopics();
-  if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId) toast(l.text); lastLog = state.log.length; }
+  if (state.log.length > lastLog) { const l = state.log.at(-1); if (prevId && !(selected < 0 && deciding(state))) toast(l.text); lastLog = state.log.length; }
   const chief = isChief(), entered = online && !waiting(state) && (!prev || waiting(prev) || !prev.players[myId]);
   if (chief !== Boolean(wasChief)) selected = -1;
   render();
@@ -693,7 +693,9 @@ function render() {
   // Aktionen
   $("clueForm").hidden = !(chief && !s.winner && !s.clue && s.turn === team);
   if ($("clueForm").hidden) clueError("");
-  $("endTurnBtn").hidden = !canGuess;
+  const asking = renderDecide(canGuess);
+  $("endTurnBtn").hidden = !canGuess || asking;
+  $("endTurnBtn").classList.toggle("primary", Boolean(canGuess && s.clue.hits)); // nach einem Treffer bleibt er auffällig
   tutorial.notice(!$("clueForm").hidden || canGuess ? "Im Spiel bist du gerade dran." : s.winner ? "" : "Im Raum läuft gerade eine Runde.");
   $("takeChiefBtn").hidden = !(online && !s.winner && !chief && !hasChief(s, team) && (!two || pairMayLead(s, myId, two)));
   $("takeChiefBtn").textContent = two ? "Beide Chefs übernehmen" : "Chef übernehmen";
@@ -738,6 +740,31 @@ function render() {
     const li = document.createElement("li"); li.className = "t-" + l.team; li.textContent = l.text; log.append(li);
   });
 }
+
+/* ---------- Nach einem Treffer: weiterraten oder Zug beenden? ----------
+   Die Leiste erscheint nach jedem Treffer bei allen Spionen des Teams, bis man weiterrät oder eine Karte antippt. */
+let decided = "", decideFor = "", decideAt = 0; // decided: Treffer, bei dem dieses Gerät „weiter“ gewählt hat
+const decideKey = (s) => `${s.id}|${s.clue.at || clueKey(s)}|${s.clue.hits}`;
+const deciding = (s) => Boolean(!waiting(s) && !s.winner && s.clue && s.clue.hits && s.turn === myTeam() && !isChief() && decided !== decideKey(s));
+function renderDecide(canGuess) {
+  const s = state, on = Boolean(canGuess && selected < 0 && deciding(s)), bar = $("decideBar");
+  bar.hidden = !on;
+  if (!on || decideFor === decideKey(s)) return on;
+  decideFor = decideKey(s); decideAt = Date.now();
+  const { hits, num } = s.clue, free = num === 0 || num === 99, done = !free && hits >= num;
+  $("decideHit").textContent = (s.log.slice().reverse().find((l) => l.text.endsWith("Treffer!")) || { text: "Treffer!" }).text;
+  $("decideText").textContent = free ? "Ihr dürft beliebig oft weiterraten oder jetzt aufhören."
+    : done ? `${hits} von ${num} geschafft! Ihr könnt aufhören oder noch einen Zusatzversuch wagen.`
+    : `${hits} von ${num} geschafft. Weiterraten oder lieber aufhören?`;
+  $("decideGo").textContent = done ? "Noch 1 Versuch" : "Weiterraten";
+  $("decideGo").classList.toggle("primary", !done); $("decideEnd").classList.toggle("primary", done);
+  $("toast").classList.remove("show"); // „Nochmal tippen“ läge sonst noch auf den Knöpfen
+  bar.classList.remove("new"); void bar.offsetWidth; bar.classList.add("new");
+  return on;
+}
+const tooFast = () => Date.now() - decideAt < 600; // die Leiste kann unter dem tippenden Finger auftauchen
+$("decideGo").addEventListener("click", () => { if (tooFast()) return; decided = decideKey(state); render(); toast("Tippe die nächste Karte an."); });
+$("decideEnd").addEventListener("click", () => { if (!tooFast()) endTurn(); });
 
 /* ---------- Punktestand und Timer anzeigen ---------- */
 function renderScore() {
@@ -976,7 +1003,8 @@ $("clueForm").addEventListener("submit", (e) => {
   const team = myTeam(), name = activeName(), id = activeId();
   act((cur) => applyClue(cur, team, word, num, name, id));
 });
-$("endTurnBtn").addEventListener("click", () => { const team = myTeam(), name = activeName(); act((cur) => applyEndTurn(cur, team, name)); });
+function endTurn() { const team = myTeam(), name = activeName(); act((cur) => applyEndTurn(cur, team, name)); }
+$("endTurnBtn").addEventListener("click", endTurn);
 
 const LEAVE_CHIEF = "Du bist gerade Chef und kennst die Karten. Danach braucht dein Team einen neuen Chef. Trotzdem wechseln?";
 $("teamSeg").addEventListener("click", async (e) => {

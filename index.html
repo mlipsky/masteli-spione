@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <div class="scene" aria-hidden="true"></div>
@@ -146,6 +146,12 @@
       <p><b id="pickWord"></b> <span id="pickWho"></span></p>
       <button class="btn primary" id="pickMark" type="button"></button>
       <button class="btn" id="pickOpen" type="button">Aufdecken</button>
+    </div>
+
+    <div id="decideBar" class="pick-bar decide" role="group" aria-label="Weiterraten oder Zug beenden" hidden>
+      <p aria-live="polite"><b id="decideHit"></b> <span id="decideText"></span></p>
+      <button class="btn" id="decideGo" type="button"></button>
+      <button class="btn" id="decideEnd" type="button">Zug beenden</button>
     </div>
 
     <section class="actions">
@@ -331,6 +337,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=15"></script>
+  <script type="module" src="app.js?v=16"></script>
 </body>
 </html>

@@ -308,6 +308,8 @@ a.btn { display: grid; place-items: center; text-align: center; text-decoration:
 .pick-bar { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; padding: 10px 12px 14px; border-radius: 18px; background: #1a1f5e; box-shadow: 0 0 0 3px var(--gold), 0 8px 20px #0008; }
 .pick-bar p { grid-column: 1 / -1; margin: 0; text-align: center; line-height: 1.3; overflow-wrap: anywhere; } .pick-bar p b { display: block; font: 600 21px/1.2 var(--display); color: var(--gold); }
 .pick-bar .btn { padding: 8px 10px; } .pick-bar .btn:not(.primary) { background: #fff; color: #1c2250; }
+@media (max-width: 999px), (max-height: 559px) { body:has(.pick-bar:not([hidden])) .toast { top: max(12px, env(safe-area-inset-top)); bottom: auto; } } /* nicht auf den Knöpfen */
+.pick-bar.new { animation: rise .45s; } @keyframes rise { 0% { transform: translateY(40px); opacity: 0; } 65% { transform: translateY(-5px); opacity: 1; } }
 
 /* Team-Chat */
 #chatBtn:not(.primary) { background: #e6e9ff; color: #1c2250; }
