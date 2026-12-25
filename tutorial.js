@@ -1,6 +1,8 @@
 /* Tutorial: eine kleine Übungsrunde zum Mitmachen, getrennt für Spion und Chef.
    Läuft nur auf diesem Gerät und schreibt nichts in den Raum. Beide Wege nutzen dasselbe Mini-Brett,
    damit man als Chef sieht, was man als Spion nicht wusste. Du bist immer im Team Glühwein. */
+import { clueWords, MANY_WORDS } from "./clue.js";
+
 const CARDS = [
   ["Schlitten", "red"], ["Kamel", "green"], ["Hammer", "neutral"], ["Handschuh", "red"],
   ["Trommel", "coal"], ["Banane", "neutral"], ["Gitarre", "red"], ["Palme", "green"],
@@ -158,10 +160,11 @@ export function createTutorial({ $, makeCard, screens }) {
   }
   $("tutForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const word = $("tutWord").value.trim().split(/\s+/)[0], num = $("tutNum").value;
+    const words = clueWords($("tutWord").value), word = words[0], num = $("tutNum").value;
     if (!word) return;
     const again = (text) => step({ text: `<p>${text}</p>`, form: true }), w = esc(word), small = word.toLowerCase();
-    if (CARDS.some(([c], i) => !open.includes(i) && c.toLowerCase() === small)) again(`„${w}“ liegt auf dem Brett. Das ist nicht erlaubt.`);
+    if (words.length > 1) again(MANY_WORDS);
+    else if (CARDS.some(([c], i) => !open.includes(i) && c.toLowerCase() === small)) again(`„${w}“ liegt auf dem Brett. Das ist nicht erlaubt.`);
     else if (small.includes("gitarre")) again(`In „${w}“ steckt schon das Wort Gitarre. Das verrät alles. Nimm ein anderes.`);
     else if (LOUD.test(word)) again(`„${w}“ kann auch zu Trommel passen, und das ist die Kohle. Was hat nur eine Gitarre? Zum Beispiel <b>Saiten</b>.`);
     else if (num !== "1") again("Das Wort steht. Aber euch fehlt nur noch eine Karte, also passt die <b>Zahl 1</b>.");

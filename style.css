@@ -85,6 +85,10 @@ h1 span { display: block; font-size: 25px; line-height: 1.15; margin-top: 8px; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; justify-content: center; }
 .clue-form { display: flex; gap: 8px; flex-wrap: wrap; width: min(560px, 100%); }
 .clue-form input { flex: 1 1 200px; } .clue-form select { width: 80px; flex: none; } .clue-form .btn { flex: 1 1 100%; }
+.clue-error { flex: 1 1 100%; margin: 0; padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--red-t); font-weight: 700; }
+.clue-error::before { content: "⚠ "; }
+.clue-error[hidden] { display: none; }
+.clue-form input[aria-invalid] { border-color: var(--red-t); }
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
 .panel { background: var(--panel); color: var(--panel-ink); border-radius: 18px; padding: 16px; }
 .panel h2 { font-size: 23px; line-height: 1.1; margin: 0 0 12px; }
